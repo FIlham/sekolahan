@@ -1,3 +1,20 @@
+# CLAUDE.md
+
+Repo-specific notes live above the `<laravel-boost-guidelines>` block in `AGENTS.md`; read them first.
+Keep this section outside the block below, which `php artisan boost:update` overwrites.
+
+## Commits (required for every agent)
+
+The owner switches between agents often, so the Git log is the handover record.
+
+- Before starting, read `git status` and the full messages of recent commits (`git log -5`).
+- Commit after every finished edit, without asking again. One commit = one logical change; do not
+  mix unrelated changes, and leave out files you did not change.
+- Run Pint and the relevant tests before committing.
+- Write the message in Indonesian: a short title, then a body with `Yang berubah:` (what changed, by
+  file or behaviour), `Alasan:` (why), and any follow-up step such as `php artisan migrate`.
+- After committing, tell the owner in plain Indonesian what you changed.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

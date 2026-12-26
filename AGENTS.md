@@ -16,6 +16,18 @@ Indonesian throughout: siswa = student, tagihan = invoice, presensi = attendance
 - Demo data: `php artisan migrate:fresh --seed` seeds `{admin,bendahara,guru,kepsek,ortu}@demo.test`
   / `password`. The seeder throws if run with `APP_ENV=production`.
 
+## Commits (required for every agent)
+
+The owner switches between agents often, so the Git log is the handover record.
+
+- Before starting, read `git status` and the full messages of recent commits (`git log -5`).
+- Commit after every finished edit, without asking again. One commit = one logical change; do not
+  mix unrelated changes, and leave out files you did not change.
+- Run Pint and the relevant tests before committing.
+- Write the message in Indonesian: a short title, then a body with `Yang berubah:` (what changed, by
+  file or behaviour), `Alasan:` (why), and any follow-up step such as `php artisan migrate`.
+- After committing, tell the owner in plain Indonesian what you changed.
+
 ## Commands
 
 - Tests: `php artisan test --compact` (or `composer test`, which clears config cache first).
