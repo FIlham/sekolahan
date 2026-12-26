@@ -53,6 +53,8 @@ class EndpointAccessTest extends TestCase
             ['POST', 'classrooms/{classroom}/enrollments', ['admin']],
             // guru wali diuji di AttendanceSessionTest
             ['GET', 'classrooms/{classroom}/attendance-sessions', ['admin']],
+            // guru wali diuji di AttendanceTest
+            ['GET', 'classrooms/{classroom}/attendance-recap', ['admin']],
             ['GET', 'attendance-sessions/{attendanceSession}', ['admin']],
             ['PUT', 'enrollments/{enrollment}', ['admin']],
             ['DELETE', 'enrollments/{enrollment}', ['admin']],

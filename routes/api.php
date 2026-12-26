@@ -51,6 +51,7 @@ Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->gr
 
     Route::middleware(['module:attendance', 'role:admin,guru'])->group(function () {
         Route::put('classrooms/{classroom}/attendance', [AttendanceController::class, 'store']);
+        Route::get('classrooms/{classroom}/attendance-recap', [AttendanceController::class, 'recap']);
         Route::get('classrooms/{classroom}/attendance-sessions', [AttendanceSessionController::class, 'index']);
         Route::get('attendance-sessions/{attendanceSession}', [AttendanceSessionController::class, 'show']);
     });
