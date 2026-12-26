@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClassroomController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EnrollmentController;
+use App\Http\Controllers\Api\FeeTypeController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\PaymentController;
@@ -55,6 +56,13 @@ Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->gr
     });
 
     Route::middleware('module:billing')->group(function () {
+        Route::get('fee-types', [FeeTypeController::class, 'index'])
+            ->middleware('role:admin,bendahara,kepsek');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::apiResource('fee-types', FeeTypeController::class)->only(['store', 'update', 'destroy']);
+        });
+
         Route::get('invoices', [InvoiceController::class, 'index'])
             ->middleware('role:admin,bendahara,kepsek,ortu');
 
