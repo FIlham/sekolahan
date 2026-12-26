@@ -3,6 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\AcademicYear;
+use App\Models\Classroom;
+use App\Models\Enrollment;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -32,6 +36,20 @@ class EndpointAccessTest extends TestCase
             ['PUT', 'settings', ['admin']],
             ['GET', 'students', ['admin', 'bendahara', 'kepsek']],
             ['POST', 'students', ['admin']],
+            ['GET', 'students/{student}', ['admin', 'bendahara', 'kepsek']],
+            ['PUT', 'students/{student}', ['admin']],
+            ['GET', 'academic-years', ['admin', 'bendahara', 'guru', 'kepsek']],
+            ['POST', 'academic-years', ['admin']],
+            ['PUT', 'academic-years/{academicYear}', ['admin']],
+            ['DELETE', 'academic-years/{academicYear}', ['admin']],
+            ['GET', 'classrooms', ['admin', 'bendahara', 'guru', 'kepsek']],
+            ['POST', 'classrooms', ['admin']],
+            ['PUT', 'classrooms/{classroom}', ['admin']],
+            ['DELETE', 'classrooms/{classroom}', ['admin']],
+            ['GET', 'classrooms/{classroom}/enrollments', ['admin', 'kepsek']], // guru wali diuji di EnrollmentTest
+            ['POST', 'classrooms/{classroom}/enrollments', ['admin']],
+            ['PUT', 'enrollments/{enrollment}', ['admin']],
+            ['DELETE', 'enrollments/{enrollment}', ['admin']],
             ['GET', 'invoices', ['admin', 'bendahara', 'kepsek', 'ortu']],
             ['POST', 'invoices/generate', ['admin', 'bendahara']],
             ['GET', 'dashboard', ['admin', 'kepsek']],
@@ -50,21 +68,24 @@ class EndpointAccessTest extends TestCase
 
         $this->json($method, $url)->assertUnauthorized();
 
-        foreach (Role::cases() as $role) {
+        foreach (collect(Role::cases())->sortBy(fn (Role $role) => in_array($role->value, $allowed, true)) as $role) {
             Sanctum::actingAs(User::factory()->role($role)->create());
             $status = $this->json($method, $url)->status();
 
             in_array($role->value, $allowed, true)
-                ? $this->assertContains($status, [200, 422], "{$role->value} seharusnya boleh")
+                ? $this->assertContains($status, [200, 204, 422], "{$role->value} seharusnya boleh")
                 : $this->assertSame(403, $status, "{$role->value} seharusnya ditolak");
         }
     }
 
     private function fillPlaceholders(string $path): string
     {
-        return match (true) {
-            str_contains($path, '{user}') => str_replace('{user}', User::factory()->create()->id, $path),
-            default => $path,
-        };
+        return preg_replace_callback('/\{(\w+)\}/', fn (array $match) => (match ($match[1]) {
+            'user' => User::factory(),
+            'student' => Student::factory(),
+            'academicYear' => AcademicYear::factory(),
+            'classroom' => Classroom::factory(),
+            'enrollment' => Enrollment::factory(),
+        })->create()->id, $path);
     }
 }

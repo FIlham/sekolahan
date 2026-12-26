@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClassroomController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\PaymentController;
@@ -23,10 +26,24 @@ Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->gr
         Route::apiResource('users', UserController::class)->except('destroy');
         Route::get('settings', [SettingController::class, 'show']);
         Route::put('settings', [SettingController::class, 'update']);
+
+        Route::apiResource('academic-years', AcademicYearController::class)->except(['index', 'show']);
+        Route::apiResource('classrooms', ClassroomController::class)->except(['index', 'show']);
+        Route::post('classrooms/{classroom}/enrollments', [EnrollmentController::class, 'store']);
+        Route::apiResource('enrollments', EnrollmentController::class)->only(['update', 'destroy']);
+        Route::apiResource('students', StudentController::class)->only(['store', 'update']);
     });
 
-    Route::get('students', [StudentController::class, 'index'])->middleware('role:admin,bendahara,kepsek');
-    Route::post('students', [StudentController::class, 'store'])->middleware('role:admin');
+    Route::middleware('role:admin,bendahara,kepsek,guru')->group(function () {
+        Route::get('academic-years', [AcademicYearController::class, 'index']);
+        Route::get('classrooms', [ClassroomController::class, 'index']);
+    });
+
+    Route::get('classrooms/{classroom}/enrollments', [EnrollmentController::class, 'index'])
+        ->middleware('role:admin,kepsek,guru');
+
+    Route::apiResource('students', StudentController::class)->only(['index', 'show'])
+        ->middleware('role:admin,bendahara,kepsek');
 
     Route::put('classrooms/{classroom}/attendance', [AttendanceController::class, 'store'])
         ->middleware(['module:attendance', 'role:admin,guru']);
