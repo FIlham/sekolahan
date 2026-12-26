@@ -4,14 +4,26 @@ use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\StudentController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
+
+    Route::get('me', [MeController::class, 'show']);
+    Route::put('me/password', [MeController::class, 'updatePassword']);
+
+    Route::middleware('role:admin')->group(function () {
+        Route::apiResource('users', UserController::class)->except('destroy');
+        Route::get('settings', [SettingController::class, 'show']);
+        Route::put('settings', [SettingController::class, 'update']);
+    });
 
     Route::get('students', [StudentController::class, 'index'])->middleware('role:admin,bendahara,kepsek');
     Route::post('students', [StudentController::class, 'store'])->middleware('role:admin');
