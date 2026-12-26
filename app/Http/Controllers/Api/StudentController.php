@@ -10,8 +10,7 @@ class StudentController extends Controller
 {
     public function index(Request $request)
     {
-        return Student::when($request->string('q')->toString(), fn ($q, $term) =>
-            $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('nis', $term)))
+        return Student::when($request->string('q')->toString(), fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('nis', $term)))
             ->orderBy('name')->paginate(25);
     }
 

@@ -2,16 +2,36 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Invoice extends Model
 {
+    use HasFactory;
+
     protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
 
-    protected $casts = ['amount' => 'integer'];
+    protected function casts(): array
+    {
+        return ['amount' => 'integer'];
+    }
 
-    public function enrollment() { return $this->belongsTo(Enrollment::class); }
-    public function payments() { return $this->hasMany(Payment::class); }
+    public function enrollment(): BelongsTo
+    {
+        return $this->belongsTo(Enrollment::class);
+    }
+
+    public function feeType(): BelongsTo
+    {
+        return $this->belongsTo(FeeType::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
 
     public function paidAmount(): int
     {

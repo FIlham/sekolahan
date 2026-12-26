@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class BillingService
 {
+    public function __construct(private AuditLogger $audit) {}
+
     /** Aman diulang: tagihan yang sudah ada dilewati. */
     public function generate(FeeType $fee, int $yearId, string $period, string $dueDate): int
     {
@@ -54,7 +56,7 @@ class BillingService
             $payment->update(['receipt_number' => sprintf('KW-%s-%06d', now()->format('Y'), $payment->id)]);
 
             $this->refreshStatus($invoice);
-            $this->audit($by, 'payment.created', $payment, ['amount' => $amount]);
+            $this->audit->log($by, 'payment.created', "payment:{$payment->id}", ['amount' => $amount]);
 
             return $payment;
         });
@@ -72,7 +74,7 @@ class BillingService
 
             $payment->update(['voided_at' => now(), 'voided_by' => $by->id, 'void_reason' => $reason]);
             $this->refreshStatus($invoice);
-            $this->audit($by, 'payment.voided', $payment, ['reason' => $reason]);
+            $this->audit->log($by, 'payment.voided', "payment:{$payment->id}", ['reason' => $reason]);
 
             return $payment;
         });
@@ -86,15 +88,5 @@ class BillingService
             $paid < $invoice->amount => 'partial',
             default => 'paid',
         }]);
-    }
-
-    private function audit(User $by, string $action, Payment $payment, array $meta): void
-    {
-        DB::table('audit_logs')->insert([
-            'user_id' => $by->id,
-            'action' => $action,
-            'subject' => "payment:{$payment->id}",
-            'meta' => json_encode($meta),
-        ]);
     }
 }

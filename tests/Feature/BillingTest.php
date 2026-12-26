@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicYear;
+use App\Models\FeeType;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,12 +14,16 @@ class BillingTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected bool $seed = true;
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
 
     private function generate(): array
     {
-        return $this->postJson('/api/invoices/generate', ['fee_type_id' => 1,
-            'academic_year_id' => 1, 'period' => '2026-12', 'due_date' => '2026-12-10'])->json();
+        return $this->postJson('/api/invoices/generate', ['fee_type_id' => FeeType::value('id'),
+            'academic_year_id' => AcademicYear::value('id'), 'period' => '2026-12', 'due_date' => '2026-12-10'])->json();
     }
 
     public function test_generate_tidak_membuat_duplikat(): void
