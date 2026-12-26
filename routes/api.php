@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\StudentController;
+use App\Http\Controllers\Api\StudentImportController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,7 @@ Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->gr
         Route::post('classrooms/{classroom}/enrollments', [EnrollmentController::class, 'store']);
         Route::apiResource('enrollments', EnrollmentController::class)->only(['update', 'destroy']);
         Route::apiResource('students', StudentController::class)->only(['store', 'update']);
+        Route::post('students/import', [StudentImportController::class, 'store']);
     });
 
     Route::middleware('role:admin,bendahara,kepsek,guru')->group(function () {

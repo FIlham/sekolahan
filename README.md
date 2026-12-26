@@ -1,23 +1,40 @@
-# Boilerplate Backend Sistem Administrasi Sekolah (Laravel 13, PHP 8.3+)
+# Backend Sistem Administrasi Sekolah
 
-Ini lapisan file untuk ditimpa ke proyek Laravel BARU, bukan proyek utuh.
+REST API Laravel 13 (PHP 8.3+), satu instalasi per sekolah. Kebutuhan lengkap ada di folder `PRD/`.
 
-    composer create-project laravel/laravel sekolah
-    cd sekolah
-    php artisan install:api          # Sanctum + routes/api.php
-    cp -r /path/boilerplate/. .      # timpa (README ikut tertimpa)
-    # atur DB di .env (MySQL/MariaDB), APP_ENV=local
+## Pasang untuk pengembangan
+
+    composer install
+    cp .env.example .env && php artisan key:generate
     php artisan migrate:fresh --seed
     php artisan test
 
-Akun demo (password: password): admin@demo.test, bendahara@demo.test,
+Akun demo (password: `password`): admin@demo.test, bendahara@demo.test,
 guru@demo.test, kepsek@demo.test, ortu@demo.test
 
-## Status
-Hanya dicek sintaks (php -l). Belum pernah dijalankan di Laravel sungguhan.
+`migrate:fresh` menghapus semua data. Jangan jalankan di server klien.
+
+## Pasang di sekolah
+
+1. Atur database MySQL/MariaDB, `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_TIMEZONE` di `.env`.
+2. `php artisan migrate --force`
+3. `php artisan school:create-admin` untuk membuat admin pertama.
+
+## Impor siswa
+
+`POST /api/students/import` dengan `file` (.csv/.xlsx, maksimal 5 MB dan 2.000 baris) dan `academic_year_id`.
+
+| Kolom | Wajib | Isi |
+| --- | --- | --- |
+| nis | ya | Format sebagai teks di Excel bila diawali nol |
+| nama | ya | |
+| jenis_kelamin | ya | L atau P |
+| nisn | tidak | 10 digit |
+| tanggal_lahir | tidak | YYYY-MM-DD atau DD/MM/YYYY |
+| kelas | tidak | Nama kelas yang sudah dibuat; butuh `academic_year_id` |
+
+Satu baris salah membatalkan seluruh impor. Siswa dengan NIS yang sudah ada tidak ditimpa.
 
 ## Belum ada
-Manajemen pengguna, CRUD tahun ajaran/kelas/jenis tagihan, update siswa,
-penempatan kelas, impor Excel, pengaturan sekolah, rekap presensi.
 
-`migrate:fresh` menghapus semua data. Jangan jalankan di server klien.
+Rekap presensi, CRUD jenis tagihan, laporan tunggakan, backup, dan skrip update (PRD langkah 5–8).

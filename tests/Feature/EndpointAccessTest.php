@@ -36,6 +36,7 @@ class EndpointAccessTest extends TestCase
             ['PUT', 'settings', ['admin']],
             ['GET', 'students', ['admin', 'bendahara', 'kepsek']],
             ['POST', 'students', ['admin']],
+            ['POST', 'students/import', ['admin']],
             ['GET', 'students/{student}', ['admin', 'bendahara', 'kepsek']],
             ['PUT', 'students/{student}', ['admin']],
             ['GET', 'academic-years', ['admin', 'bendahara', 'guru', 'kepsek']],
