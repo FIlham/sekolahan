@@ -12,6 +12,11 @@ class Attendance extends Model
 
     protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
 
+    public function session(): BelongsTo
+    {
+        return $this->belongsTo(AttendanceSession::class, 'attendance_session_id');
+    }
+
     public function enrollment(): BelongsTo
     {
         return $this->belongsTo(Enrollment::class);

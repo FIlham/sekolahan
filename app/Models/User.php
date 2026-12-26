@@ -23,6 +23,12 @@ class User extends Authenticatable
         return ['password' => 'hashed', 'role' => Role::class, 'is_active' => 'boolean'];
     }
 
+    /** Guru hanya boleh membuka kelas yang ia walikan. Peran lain dibatasi oleh middleware `role`. */
+    public function canAccessClassroom(Classroom $classroom): bool
+    {
+        return $this->role !== Role::Guru || $classroom->homeroom_teacher_id === $this->id;
+    }
+
     public function homeroomClassrooms(): HasMany
     {
         return $this->hasMany(Classroom::class, 'homeroom_teacher_id');

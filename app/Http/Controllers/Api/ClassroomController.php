@@ -39,6 +39,7 @@ class ClassroomController extends Controller
     public function destroy(Classroom $classroom): Response
     {
         abort_if($classroom->enrollments()->exists(), 409, 'Kelas masih memiliki siswa.');
+        abort_if($classroom->attendanceSessions()->exists(), 409, 'Kelas masih memiliki riwayat presensi.');
         $classroom->delete();
 
         return response()->noContent();

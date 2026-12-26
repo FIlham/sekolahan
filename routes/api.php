@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AttendanceSessionController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClassroomController;
 use App\Http\Controllers\Api\DashboardController;
@@ -47,8 +48,11 @@ Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->gr
     Route::apiResource('students', StudentController::class)->only(['index', 'show'])
         ->middleware('role:admin,bendahara,kepsek');
 
-    Route::put('classrooms/{classroom}/attendance', [AttendanceController::class, 'store'])
-        ->middleware(['module:attendance', 'role:admin,guru']);
+    Route::middleware(['module:attendance', 'role:admin,guru'])->group(function () {
+        Route::put('classrooms/{classroom}/attendance', [AttendanceController::class, 'store']);
+        Route::get('classrooms/{classroom}/attendance-sessions', [AttendanceSessionController::class, 'index']);
+        Route::get('attendance-sessions/{attendanceSession}', [AttendanceSessionController::class, 'show']);
+    });
 
     Route::middleware('module:billing')->group(function () {
         Route::get('invoices', [InvoiceController::class, 'index'])

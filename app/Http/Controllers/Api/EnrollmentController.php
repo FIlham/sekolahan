@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\Role;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Classroom;
@@ -25,8 +24,7 @@ class EnrollmentController extends Controller
      */
     public function index(Request $request, Classroom $classroom): Collection
     {
-        $user = $request->user();
-        abort_if($user->role === Role::Guru && $classroom->homeroom_teacher_id != $user->id, 403);
+        abort_unless($request->user()->canAccessClassroom($classroom), 403);
 
         return $classroom->enrollments()->select(['id', 'student_id'])
             ->with('student:id,nis,name,status')

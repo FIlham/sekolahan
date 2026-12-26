@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\AcademicYear;
+use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Student;
@@ -49,6 +50,9 @@ class EndpointAccessTest extends TestCase
             ['DELETE', 'classrooms/{classroom}', ['admin']],
             ['GET', 'classrooms/{classroom}/enrollments', ['admin', 'kepsek']], // guru wali diuji di EnrollmentTest
             ['POST', 'classrooms/{classroom}/enrollments', ['admin']],
+            // guru wali diuji di AttendanceSessionTest
+            ['GET', 'classrooms/{classroom}/attendance-sessions', ['admin']],
+            ['GET', 'attendance-sessions/{attendanceSession}', ['admin']],
             ['PUT', 'enrollments/{enrollment}', ['admin']],
             ['DELETE', 'enrollments/{enrollment}', ['admin']],
             ['GET', 'invoices', ['admin', 'bendahara', 'kepsek', 'ortu']],
@@ -87,6 +91,7 @@ class EndpointAccessTest extends TestCase
             'academicYear' => AcademicYear::factory(),
             'classroom' => Classroom::factory(),
             'enrollment' => Enrollment::factory(),
+            'attendanceSession' => AttendanceSession::factory(),
         })->create()->id, $path);
     }
 }

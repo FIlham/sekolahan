@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\AcademicYear;
+use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -78,6 +79,16 @@ class ClassroomTest extends TestCase
 
         $this->getJson("/api/classrooms?academic_year_id={$classroom->academic_year_id}")->assertOk()
             ->assertJsonPath('total', 1)->assertJsonPath('data.0.enrollments_count', 2);
+    }
+
+    public function test_kelas_dengan_riwayat_presensi_tidak_bisa_dihapus(): void
+    {
+        $this->actingAsRole(Role::Admin);
+        $classroom = AttendanceSession::factory()->create()->classroom;
+
+        $this->deleteJson("/api/classrooms/{$classroom->id}")
+            ->assertConflict()->assertJsonPath('message', 'Kelas masih memiliki riwayat presensi.');
+        $this->assertModelExists($classroom);
     }
 
     public function test_kelas_berisi_siswa_tidak_bisa_dihapus(): void

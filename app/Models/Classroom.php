@@ -28,6 +28,11 @@ class Classroom extends Model
         return $this->belongsTo(User::class, 'homeroom_teacher_id');
     }
 
+    public function attendanceSessions(): HasMany
+    {
+        return $this->hasMany(AttendanceSession::class);
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
