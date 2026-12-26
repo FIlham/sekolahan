@@ -10,20 +10,17 @@ Laravel 13 backend for a school administration system (sekolah). Domain language
 Indonesian throughout: siswa = student, tagihan = invoice, presensi = attendance.
 
 - **API app**: every real route is in `routes/api.php` (Sanctum token auth). `routes/web.php`
-  only serves the welcome page; there is no meaningful frontend yet.
+  serves the welcome page and `/uji`, a bare test page for all roles
+  (`resources/views/uji.blade.php`, plain JS, no build step, 404 in production).
 - Local dev DB is SQLite (`database/database.sqlite` via `.env`); tests use in-memory SQLite.
-- **No `.git` directory** — `pint --dirty`, git diff, branches, and PRs are unavailable here.
 - Demo data: `php artisan migrate:fresh --seed` seeds `{admin,bendahara,guru,kepsek,ortu}@demo.test`
   / `password`. The seeder throws if run with `APP_ENV=production`.
-- README's "Status" section is stale (claims syntax-only checking) — the test suite passes.
 
 ## Commands
 
 - Tests: `php artisan test --compact` (or `composer test`, which clears config cache first).
   - Single test: `php artisan test --compact --filter=testName` or pass a file/dir path.
-- Format: `vendor/bin/pint <paths...>` — **do not use `pint --dirty`** (errors without Git).
-  Run it only on files you touched: 8 pre-existing files currently fail Pint, so a full run
-  would mix unrelated reformatting into your change.
+- Format: `vendor/bin/pint --dirty --format agent`.
 - Full setup: `composer setup`. Dev servers: `composer run dev` → `php artisan dev`
   (serve + queue + pail + vite).
 - `node_modules/` and `public/build/` are absent until `npm install && npm run build`;
@@ -37,10 +34,12 @@ Indonesian throughout: siswa = student, tagihan = invoice, presensi = attendance
 - Roles are the `App\Enums\Role` enum (`admin`, `bendahara`, `guru`, `kepsek`, `ortu`), but route
   middleware takes comma lists: `role:admin,bendahara`.
 - Authorization is route-middleware only (no policies): `role:` / `module:` aliases are registered
-  in `bootstrap/app.php`; `module:` returns 404 when `config/school.php` disables a feature via
-  `MODULE_ATTENDANCE` / `MODULE_BILLING` env flags.
-- `BillingTest` uses `RefreshDatabase` + `protected bool $seed = true` and relies on seeded IDs
-  (fee type 1, academic year 1) — keep that pattern for new billing tests.
+  in `bootstrap/app.php`; `module:` returns 404 when the module is off. `config/school.php` holds the
+  defaults and the `settings` table overrides them (`App\Services\SchoolSettings`). Homeroom-teacher
+  access is checked with `User::canAccessClassroom()`.
+- Tests create data with factories. Do not use `$seed = true` (it breaks test classes that run after
+  an unseeded one) or hard-coded IDs. New endpoints go into the matrix in `EndpointAccessTest`.
+- `composer.json` pins `config.platform.php` to 8.3 so the lock file installs on client servers.
 - Money/invoice logic lives in `app/Services/BillingService.php` (DB transactions, idempotent
   generation) — put changes there, not in controllers.
 - `migrate:fresh` wipes local data; never run it against a client/production server.
