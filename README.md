@@ -37,4 +37,5 @@ Satu baris salah membatalkan seluruh impor. Siswa dengan NIS yang sudah ada tida
 
 ## Belum ada
 
-Rekap presensi, CRUD jenis tagihan, laporan tunggakan, backup, dan skrip update (PRD langkah 5–8).
+Backup, skrip update, dan server demo (PRD tahap 8). Di luar MVP: PPDB, rapor,
+jadwal pelajaran, kepegawaian, payment gateway, dan notifikasi WhatsApp.
