@@ -59,6 +59,7 @@ class EndpointAccessTest extends TestCase
             ['PUT', 'enrollments/{enrollment}', ['admin']],
             ['DELETE', 'enrollments/{enrollment}', ['admin']],
             ['GET', 'invoices', ['admin', 'bendahara', 'kepsek', 'ortu']],
+            ['GET', 'invoices/outstanding', ['admin', 'bendahara', 'kepsek']],
             ['POST', 'invoices/generate', ['admin', 'bendahara']],
             ['GET', 'fee-types', ['admin', 'bendahara', 'kepsek']],
             ['POST', 'fee-types', ['admin']],

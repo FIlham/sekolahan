@@ -67,6 +67,9 @@ Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->gr
         Route::get('invoices', [InvoiceController::class, 'index'])
             ->middleware('role:admin,bendahara,kepsek,ortu');
 
+        Route::get('invoices/outstanding', [InvoiceController::class, 'outstanding'])
+            ->middleware('role:admin,bendahara,kepsek');
+
         Route::middleware('role:admin,bendahara')->group(function () {
             Route::post('invoices/generate', [InvoiceController::class, 'generate']);
             Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store']);

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AcademicYear;
 use App\Models\FeeType;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -56,5 +57,30 @@ class BillingTest extends TestCase
         Sanctum::actingAs(User::where('role', 'guru')->first());
 
         $this->postJson('/api/invoices/generate', [])->assertForbidden();
+    }
+
+    public function test_laporan_tunggakan_hanya_tagihan_belum_lunas_dengan_sisa(): void
+    {
+        Sanctum::actingAs(User::where('role', 'bendahara')->first());
+
+        $unpaid = Invoice::factory()->create(['amount' => 150000, 'status' => 'unpaid']);
+        $partial = Invoice::factory()->create(['amount' => 150000, 'status' => 'partial']);
+        Payment::factory()->for($partial)->create(['amount' => 50000]);
+        Payment::factory()->for($partial)->create(['amount' => 20000, 'voided_at' => now()]);
+        Invoice::factory()->create(['amount' => 150000, 'status' => 'paid']);
+
+        $rows = collect($this->getJson('/api/invoices/outstanding')->assertOk()->json('data'));
+
+        $this->assertEqualsCanonicalizing([$unpaid->id, $partial->id], $rows->pluck('id')->all());
+        $this->assertSame(150000, $rows->firstWhere('id', $unpaid->id)['remaining']);
+        $this->assertSame(50000, $rows->firstWhere('id', $partial->id)['paid_amount']);
+        $this->assertSame(100000, $rows->firstWhere('id', $partial->id)['remaining']);
+    }
+
+    public function test_ortu_tidak_bisa_membuka_laporan_tunggakan(): void
+    {
+        Sanctum::actingAs(User::where('role', 'ortu')->first());
+
+        $this->getJson('/api/invoices/outstanding')->assertForbidden();
     }
 }
