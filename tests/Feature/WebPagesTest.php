@@ -21,7 +21,10 @@ class WebPagesTest extends TestCase
         ];
 
         foreach ($paths as $path) {
-            $this->get($path)->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+            $this->get($path)->assertOk()
+                ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+                ->assertHeader('X-Content-Type-Options', 'nosniff')
+                ->assertHeader('Referrer-Policy', 'same-origin');
         }
     }
 
@@ -30,6 +33,14 @@ class WebPagesTest extends TestCase
         $this->app['env'] = 'production';
 
         $this->get('/login')->assertOk()->assertDontSee('Akun demo');
+    }
+
+    public function test_csp_dikirim_di_production(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->get('/login')->assertOk()
+            ->assertHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'");
     }
 
     public function test_tombol_demo_login_tampil_di_mode_local(): void
