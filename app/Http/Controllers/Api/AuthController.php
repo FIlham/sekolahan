@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -24,8 +25,24 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Email atau password salah.']);
         }
 
-        return ['token' => $user->createToken('api', ['*'], now()->addHours(12))->plainTextToken,
+        return ['token' => $user->createToken('api', $this->abilitiesFor($user->role), now()->addHours(12))->plainTextToken,
             'user' => $user];
+    }
+
+    /**
+     * Abilities per domain; middleware `role` tetap gerbang utama, abilities membatasi token yang bocor.
+     *
+     * @return list<string>
+     */
+    private function abilitiesFor(Role $role): array
+    {
+        return match ($role) {
+            Role::Admin => ['users', 'settings', 'reference', 'students', 'attendance', 'billing', 'dashboard'],
+            Role::Bendahara => ['reference', 'students', 'billing'],
+            Role::Guru => ['reference', 'attendance'],
+            Role::Kepsek => ['reference', 'students', 'billing', 'dashboard'],
+            Role::Ortu => ['billing'],
+        };
     }
 
     public function logout(Request $request): Response

@@ -86,7 +86,7 @@ class EndpointAccessTest extends TestCase
         $this->json($method, $url)->assertUnauthorized();
 
         foreach (collect(Role::cases())->sortBy(fn (Role $role) => in_array($role->value, $allowed, true)) as $role) {
-            Sanctum::actingAs(User::factory()->role($role)->create());
+            Sanctum::actingAs(User::factory()->role($role)->create(), ['*']);
             $status = $this->json($method, $url)->status();
 
             in_array($role->value, $allowed, true)

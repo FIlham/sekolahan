@@ -7,6 +7,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\FrameGuard;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => EnsureRole::class, 'module' => EnsureModule::class]);
+        $middleware->alias(['role' => EnsureRole::class, 'module' => EnsureModule::class, 'abilities' => CheckForAnyAbility::class]);
         $middleware->append(FrameGuard::class); // cegah halaman web dibingkai situs lain (clickjacking)
         $middleware->redirectGuestsTo(fn () => null); // API selalu menjawab 401 JSON, bukan redirect
     })

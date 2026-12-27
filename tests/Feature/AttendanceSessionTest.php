@@ -19,7 +19,7 @@ class AttendanceSessionTest extends TestCase
 
     private function homeroomClassroom(): Classroom
     {
-        $teacher = Sanctum::actingAs(User::factory()->role(Role::Guru)->create());
+        $teacher = Sanctum::actingAs(User::factory()->role(Role::Guru)->create(), ['*']);
 
         return Classroom::factory()->for($teacher, 'homeroomTeacher')->create();
     }

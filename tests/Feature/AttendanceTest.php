@@ -22,7 +22,7 @@ class AttendanceTest extends TestCase
         $teacher = User::factory()->role(Role::Guru)->create();
         $classroom = Classroom::factory()->for($teacher, 'homeroomTeacher')->create();
         $enrollment = Enrollment::factory()->for($classroom)->create();
-        Sanctum::actingAs($teacher);
+        Sanctum::actingAs($teacher, ['*']);
 
         $this->putJson("/api/classrooms/{$classroom->id}/attendance", [
             'date' => '2026-12-21',
@@ -35,7 +35,7 @@ class AttendanceTest extends TestCase
     public function test_guru_tidak_bisa_mengisi_presensi_kelas_lain(): void
     {
         $enrollment = Enrollment::factory()->create();
-        Sanctum::actingAs(User::factory()->role(Role::Guru)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Guru)->create(), ['*']);
 
         $this->putJson("/api/classrooms/{$enrollment->classroom_id}/attendance", [
             'date' => today()->toDateString(),
@@ -50,7 +50,7 @@ class AttendanceTest extends TestCase
         $teacher = User::factory()->role(Role::Guru)->create();
         $classroom = Classroom::factory()->for($teacher, 'homeroomTeacher')->create();
         $enrollment = Enrollment::factory()->for($classroom)->create();
-        Sanctum::actingAs($teacher);
+        Sanctum::actingAs($teacher, ['*']);
 
         Attendance::factory()->for($enrollment)->create(['date' => '2026-12-01', 'status' => 'hadir']);
         Attendance::factory()->for($enrollment)->create(['date' => '2026-12-02', 'status' => 'hadir']);
@@ -70,7 +70,7 @@ class AttendanceTest extends TestCase
         $classroom = Classroom::factory()->for($teacher, 'homeroomTeacher')->create();
         Enrollment::factory()->for($classroom)->create(); // kelas tanpa presensi
         Enrollment::factory()->create(); // kelas lain yang punya presensi
-        Sanctum::actingAs($teacher);
+        Sanctum::actingAs($teacher, ['*']);
 
         $recap = $this->getJson("/api/classrooms/{$classroom->id}/attendance-recap")->assertOk()->json();
 
@@ -81,7 +81,7 @@ class AttendanceTest extends TestCase
     public function test_guru_tidak_bisa_membuka_rekap_presensi_kelas_lain(): void
     {
         $enrollment = Enrollment::factory()->create();
-        Sanctum::actingAs(User::factory()->role(Role::Guru)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Guru)->create(), ['*']);
 
         $this->getJson("/api/classrooms/{$enrollment->classroom_id}/attendance-recap")->assertForbidden();
     }

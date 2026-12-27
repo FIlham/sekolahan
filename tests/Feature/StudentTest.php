@@ -17,7 +17,7 @@ class StudentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
     }
 
     public function test_menambah_lalu_mengubah_siswa(): void

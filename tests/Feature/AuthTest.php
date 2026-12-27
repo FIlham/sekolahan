@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -24,6 +25,27 @@ class AuthTest extends TestCase
 
         $this->withToken($token)->postJson('/api/logout')->assertNoContent();
         $this->assertDatabaseEmpty('personal_access_tokens');
+    }
+
+    public function test_login_bendahara_memberi_abilities_billing_tanpa_users_dan_attendance(): void
+    {
+        $user = User::factory()->role(Role::Bendahara)->create();
+
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
+
+        $token = $user->tokens()->first();
+        $this->assertTrue($token->can('billing'));
+        $this->assertFalse($token->can('users'));
+        $this->assertFalse($token->can('attendance'));
+    }
+
+    public function test_token_berscope_ditolak_di_luar_domainnya(): void
+    {
+        $admin = User::factory()->role(Role::Admin)->create();
+        $scoped = $admin->createToken('api', ['billing'])->plainTextToken;
+
+        $this->withToken($scoped)->getJson('/api/invoices')->assertOk();
+        $this->withToken($scoped)->getJson('/api/users')->assertForbidden();
     }
 
     public function test_akun_nonaktif_tidak_bisa_login(): void

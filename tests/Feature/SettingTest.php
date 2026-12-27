@@ -16,7 +16,7 @@ class SettingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
     }
 
     public function test_nilai_awal_dari_config_ditimpa_oleh_database_dan_kembali_bila_dikosongkan(): void

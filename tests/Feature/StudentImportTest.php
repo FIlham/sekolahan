@@ -28,7 +28,7 @@ class StudentImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
     }
 
     private function importCsv(string $content, ?AcademicYear $year = null): TestResponse

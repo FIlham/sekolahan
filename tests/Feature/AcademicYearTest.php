@@ -17,7 +17,7 @@ class AcademicYearTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
     }
 
     public function test_mengaktifkan_satu_tahun_ajaran_menonaktifkan_yang_lain(): void

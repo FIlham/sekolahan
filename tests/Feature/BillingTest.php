@@ -32,7 +32,7 @@ class BillingTest extends TestCase
 
     public function test_generate_tidak_membuat_duplikat(): void
     {
-        Sanctum::actingAs(User::where('role', 'bendahara')->first());
+        Sanctum::actingAs(User::where('role', 'bendahara')->first(), ['*']);
 
         $this->assertSame(20, $this->generate()['created']);
         $this->assertSame(0, $this->generate()['created']);
@@ -40,7 +40,7 @@ class BillingTest extends TestCase
 
     public function test_cicilan_lebih_bayar_dan_pembatalan(): void
     {
-        Sanctum::actingAs(User::where('role', 'bendahara')->first());
+        Sanctum::actingAs(User::where('role', 'bendahara')->first(), ['*']);
         $this->generate();
         $invoice = Invoice::first();
         $url = "/api/invoices/{$invoice->id}/payments";
@@ -57,14 +57,14 @@ class BillingTest extends TestCase
 
     public function test_guru_tidak_boleh_membuat_tagihan(): void
     {
-        Sanctum::actingAs(User::where('role', 'guru')->first());
+        Sanctum::actingAs(User::where('role', 'guru')->first(), ['*']);
 
         $this->postJson('/api/invoices/generate', [])->assertForbidden();
     }
 
     public function test_laporan_tunggakan_hanya_tagihan_belum_lunas_dengan_sisa(): void
     {
-        Sanctum::actingAs(User::where('role', 'bendahara')->first());
+        Sanctum::actingAs(User::where('role', 'bendahara')->first(), ['*']);
 
         $unpaid = Invoice::factory()->create(['amount' => 150000, 'status' => 'unpaid']);
         $partial = Invoice::factory()->create(['amount' => 150000, 'status' => 'partial']);
@@ -82,7 +82,7 @@ class BillingTest extends TestCase
 
     public function test_ortu_tidak_bisa_membuka_laporan_tunggakan(): void
     {
-        Sanctum::actingAs(User::where('role', 'ortu')->first());
+        Sanctum::actingAs(User::where('role', 'ortu')->first(), ['*']);
 
         $this->getJson('/api/invoices/outstanding')->assertForbidden();
     }
@@ -102,7 +102,7 @@ class BillingTest extends TestCase
         Payment::factory()->for($invoice)->create(['amount' => 50000]);
         Payment::factory()->for($invoice)->create(['amount' => 20000, 'voided_at' => now()]);
 
-        Sanctum::actingAs($ortu);
+        Sanctum::actingAs($ortu, ['*']);
 
         $this->getJson('/api/invoices')
             ->assertOk()

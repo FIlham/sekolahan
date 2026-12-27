@@ -20,7 +20,7 @@ class EnrollmentTest extends TestCase
 
     private function actingAsRole(Role $role): User
     {
-        return Sanctum::actingAs(User::factory()->role($role)->create());
+        return Sanctum::actingAs(User::factory()->role($role)->create(), ['*']);
     }
 
     public function test_menempatkan_banyak_siswa_dan_aman_diulang(): void

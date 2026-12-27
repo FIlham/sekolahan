@@ -16,7 +16,7 @@ class FeeTypeTest extends TestCase
 
     public function test_admin_bisa_membuat_dan_mengubah_jenis_tagihan(): void
     {
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
 
         $id = $this->postJson('/api/fee-types', ['name' => 'Kegiatan', 'amount' => 50000, 'frequency' => 'once'])
             ->assertCreated()->json('id');
@@ -30,7 +30,7 @@ class FeeTypeTest extends TestCase
     public function test_nama_jenis_tagihan_tidak_boleh_duplikat(): void
     {
         FeeType::factory()->create(['name' => 'SPP']);
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
 
         $this->postJson('/api/fee-types', ['name' => 'SPP', 'amount' => 1000, 'frequency' => 'monthly'])
             ->assertUnprocessable()
@@ -41,7 +41,7 @@ class FeeTypeTest extends TestCase
     {
         $fee = FeeType::factory()->create();
         Invoice::factory()->for($fee)->create();
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
 
         $this->deleteJson("/api/fee-types/{$fee->id}")->assertStatus(409);
 
@@ -50,7 +50,7 @@ class FeeTypeTest extends TestCase
 
     public function test_guru_tidak_bisa_mengelola_jenis_tagihan(): void
     {
-        Sanctum::actingAs(User::factory()->role(Role::Guru)->create());
+        Sanctum::actingAs(User::factory()->role(Role::Guru)->create(), ['*']);
 
         $this->postJson('/api/fee-types', [])->assertForbidden();
     }

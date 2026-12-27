@@ -19,7 +19,7 @@ class UserTest extends TestCase
 
     private function actingAsAdmin(): User
     {
-        return Sanctum::actingAs(User::factory()->role(Role::Admin)->create());
+        return Sanctum::actingAs(User::factory()->role(Role::Admin)->create(), ['*']);
     }
 
     public function test_admin_membuat_pengguna_aktif_dan_tercatat_di_audit_log(): void
@@ -92,7 +92,7 @@ class UserTest extends TestCase
 
     public function test_pengguna_nonaktif_ditolak_walau_tokennya_masih_ada(): void
     {
-        Sanctum::actingAs(User::factory()->role(Role::Admin)->inactive()->create());
+        Sanctum::actingAs(User::factory()->role(Role::Admin)->inactive()->create(), ['*']);
 
         $this->getJson('/api/me')->assertForbidden();
     }

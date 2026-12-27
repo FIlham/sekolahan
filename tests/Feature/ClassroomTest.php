@@ -18,7 +18,7 @@ class ClassroomTest extends TestCase
 
     private function actingAsRole(Role $role): User
     {
-        return Sanctum::actingAs(User::factory()->role($role)->create());
+        return Sanctum::actingAs(User::factory()->role($role)->create(), ['*']);
     }
 
     public function test_nama_kelas_unik_per_tahun_ajaran(): void
