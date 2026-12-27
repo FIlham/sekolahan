@@ -43,6 +43,7 @@ const UNSELECTED_CLASS = 'bg-surface text-ink border border-line-strong font-med
 export async function initPresensiPage() {
     const classSelect = document.getElementById('presensi-classroom');
     const dateInput = document.getElementById('presensi-date');
+    const searchInput = document.getElementById('presensi-search');
     const savedBanner = document.getElementById('presensi-saved-banner');
     const modeBanner = document.getElementById('presensi-mode-banner');
     const modeDetail = document.getElementById('presensi-mode-detail');
@@ -63,6 +64,7 @@ export async function initPresensiPage() {
     dateInput.max = today;
 
     let records = [];
+    let searchQuery = '';
     let editingNoteIndex = null;
     let isExistingSession = false;
 
@@ -126,10 +128,15 @@ export async function initPresensiPage() {
             return;
         }
 
+        const visibleRecords = records
+            .map((record, index) => ({ record, index }))
+            .filter(({ record }) => record.student.name.toLocaleLowerCase('id').includes(searchQuery));
+
         const list = el(
             'ul',
             { class: 'divide-y divide-line', 'aria-label': 'Daftar presensi siswa' },
-            ...records.map((record, index) => {
+            ...(visibleRecords.length
+                ? visibleRecords.map(({ record, index }) => {
                 const noteLine = record.note
                     ? el(
                           'p',
@@ -207,7 +214,14 @@ export async function initPresensiPage() {
                     ),
                     statusControls,
                 );
-            }),
+                })
+                : [
+                      el(
+                          'li',
+                          { class: 'px-4 py-6 text-center text-base text-ink-muted lg:px-6 lg:text-sm' },
+                          'Nama siswa tidak ditemukan.',
+                      ),
+                  ]),
         );
 
         listRegion.replaceChildren(list);
@@ -339,6 +353,10 @@ export async function initPresensiPage() {
 
     classSelect?.addEventListener('change', () => loadAttendance());
     dateInput?.addEventListener('change', () => loadAttendance());
+    searchInput?.addEventListener('input', () => {
+        searchQuery = searchInput.value.trim().toLocaleLowerCase('id');
+        renderRows();
+    });
 
     listRegion.replaceChildren(createSkeletonRows(6));
 

@@ -36,15 +36,15 @@
         Loncat ke konten utama
     </a>
 
-    <div id="app-shell" class="min-h-dvh lg:flex" hidden>
+    <div id="app-shell" class="min-h-dvh md:flex" hidden>
         {{-- Mobile sidebar backdrop --}}
-        <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-ink/35 lg:hidden" hidden></div>
+        <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-ink/35 md:hidden" hidden></div>
 
         {{-- Sidebar kiri (240px desktop, drawer kiri di HP) --}}
         <aside
             id="app-sidebar"
             aria-label="Navigasi aplikasi"
-            class="sidebar-panel fixed inset-y-0 left-0 z-50 flex w-68 -translate-x-full flex-col border-r border-line bg-surface shadow-(--shadow-overlay) lg:static lg:z-auto lg:w-60 lg:translate-x-0 lg:shrink-0 lg:shadow-none"
+            class="sidebar-panel fixed inset-y-0 left-0 z-50 flex w-68 -translate-x-full flex-col border-r border-line bg-surface shadow-(--shadow-overlay) md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:translate-x-0 md:shadow-none"
         >
             <div class="flex min-h-16 items-center justify-between gap-2 border-b border-line px-4 py-2">
                 <div class="flex min-w-0 items-center gap-2.5">
@@ -58,16 +58,15 @@
                     type="button"
                     id="sidebar-close"
                     aria-label="Tutup menu navigasi"
-                    class="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-base font-semibold text-ink hover:bg-surface-subtle lg:hidden cursor-pointer"
+                    class="inline-flex size-12 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-surface-subtle md:hidden cursor-pointer"
                 >
-                    <x-icon name="x" class="size-4 shrink-0" />
-                    <span>Tutup</span>
+                    <x-icon name="x" class="size-5 shrink-0" />
                 </button>
             </div>
 
-            <nav id="sidebar-nav" aria-label="Navigasi utama" class="flex grow flex-col gap-1.5 overflow-y-auto px-3 py-4"></nav>
+            <nav id="sidebar-nav" aria-label="Navigasi utama" class="flex min-h-0 grow flex-col gap-1.5 overflow-y-auto px-3 py-4"></nav>
 
-            <div class="border-t border-line p-3">
+            <div class="shrink-0 border-t border-line p-3">
                 <div class="mb-2 px-2">
                     <p id="sidebar-user-name" class="truncate text-base font-semibold text-ink lg:text-sm">Memuat…</p>
                     <p id="sidebar-user-role" class="text-sm text-ink-muted"></p>
@@ -93,10 +92,9 @@
                         aria-label="Buka menu navigasi"
                         aria-controls="app-sidebar"
                         aria-expanded="false"
-                        class="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-base font-semibold text-ink hover:bg-surface-subtle lg:hidden cursor-pointer"
+                        class="inline-flex size-12 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-surface-subtle md:hidden cursor-pointer"
                     >
                         <x-icon name="menu" class="size-5 shrink-0" />
-                        <span>Menu</span>
                     </button>
                     <nav aria-label="Lokasi halaman" class="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
                         @if ($breadcrumb)

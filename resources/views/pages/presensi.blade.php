@@ -27,6 +27,17 @@
             </div>
         </div>
 
+        <div class="border-b border-line bg-surface px-4 py-3 lg:px-6">
+            <label for="presensi-search" class="mb-1.5 block text-base font-semibold text-ink lg:text-sm">Cari nama siswa</label>
+            <input
+                id="presensi-search"
+                type="search"
+                autocomplete="off"
+                placeholder="Ketik nama siswa"
+                class="min-h-12 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-muted/75 lg:min-h-10 lg:text-sm"
+            >
+        </div>
+
         {{-- Pesan sukses menetap beserta jamnya --}}
         <div id="presensi-saved-banner" hidden></div>
 
