@@ -133,7 +133,7 @@ export async function initKuitansiPage() {
             } else if (error.status === 422 && error.errors?.reason) {
                 setFieldError(voidForm, 'reason', error.errors.reason[0]);
             } else {
-                voidAlertText.textContent = error.message || 'Gagal membatalkan pembayaran.';
+                voidAlertText.textContent = 'Gagal membatalkan. Periksa internet, lalu coba lagi.';
                 voidAlert.hidden = false;
             }
         } finally {

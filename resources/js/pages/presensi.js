@@ -1,27 +1,49 @@
-import { openContextMenu } from '../components/context-menu.js';
 import { api } from '../lib/api.js';
-import { formatTanggal, hariIniISO } from '../lib/format.js';
+import { formatJam, formatTanggal, hariIniISO } from '../lib/format.js';
 import {
     closeDialog,
-    createBadge,
     createEmptyState,
     createIcon,
     createSkeletonRows,
     el,
     openDialog,
+    showPersistentBanner,
     showToast,
 } from '../lib/ui.js';
 
 const STATUS_OPTIONS = [
-    { value: 'hadir', label: 'Hadir', icon: 'check-circle', iconClass: 'text-success' },
-    { value: 'sakit', label: 'Sakit', icon: 'clock', iconClass: 'text-warning' },
-    { value: 'izin', label: 'Izin', icon: 'minus-circle', iconClass: 'text-accent' },
-    { value: 'alpa', label: 'Alpa', icon: 'alert-circle', iconClass: 'text-danger' },
+    {
+        value: 'hadir',
+        label: 'Hadir',
+        selectedClass: 'bg-selected text-ink border border-line-strong font-semibold',
+        summaryClass: 'text-ink',
+    },
+    {
+        value: 'sakit',
+        label: 'Sakit',
+        selectedClass: 'bg-warning-bg text-warning border-2 border-warning font-semibold',
+        summaryClass: 'text-warning',
+    },
+    {
+        value: 'izin',
+        label: 'Izin',
+        selectedClass: 'bg-warning-bg text-warning border-2 border-warning font-semibold',
+        summaryClass: 'text-warning',
+    },
+    {
+        value: 'alpa',
+        label: 'Alpa',
+        selectedClass: 'bg-danger-bg text-danger border-2 border-danger font-semibold',
+        summaryClass: 'text-danger',
+    },
 ];
+
+const UNSELECTED_CLASS = 'bg-surface text-ink border border-line-strong font-medium hover:bg-surface-subtle';
 
 export async function initPresensiPage() {
     const classSelect = document.getElementById('presensi-classroom');
     const dateInput = document.getElementById('presensi-date');
+    const savedBanner = document.getElementById('presensi-saved-banner');
     const modeBanner = document.getElementById('presensi-mode-banner');
     const modeDetail = document.getElementById('presensi-mode-detail');
     const errorBanner = document.getElementById('presensi-error-banner');
@@ -48,6 +70,13 @@ export async function initPresensiPage() {
         errorBanner.hidden = true;
     };
 
+    const hideSaved = () => {
+        if (savedBanner) {
+            savedBanner.hidden = true;
+            savedBanner.replaceChildren();
+        }
+    };
+
     const showError = (message) => {
         errorDetail.textContent = message;
         errorBanner.hidden = false;
@@ -67,7 +96,7 @@ export async function initPresensiPage() {
                     'span',
                     { class: 'inline-flex items-center gap-1' },
                     el('span', { class: 'text-ink-muted' }, opt.label),
-                    el('strong', { class: `font-semibold ${opt.iconClass}` }, String(counts[opt.value])),
+                    el('strong', { class: `font-bold ${opt.summaryClass}` }, String(counts[opt.value])),
                 ),
             ),
         );
@@ -101,101 +130,100 @@ export async function initPresensiPage() {
             'ul',
             { class: 'divide-y divide-line', 'aria-label': 'Daftar presensi siswa' },
             ...records.map((record, index) => {
-                const statusBadge = record.status
-                    ? createBadge(record.status)
-                    : el(
-                          'span',
-                          { class: 'inline-flex items-center gap-1 rounded-control border border-line bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-muted' },
-                          'Belum diisi',
-                      );
-
                 const noteLine = record.note
                     ? el(
                           'p',
-                          { class: 'mt-1 flex items-center gap-1 text-xs text-ink-muted break-words' },
-                          createIcon('file-text', 'size-3 shrink-0'),
+                          { class: 'mt-1.5 flex items-start gap-1.5 text-sm text-ink-muted break-words' },
+                          createIcon('file-text', 'mt-0.5 size-4 shrink-0'),
                           record.note,
                       )
                     : null;
 
-                const menuTrigger = record.editable
+                const noteButton = record.editable
                     ? el(
                           'button',
                           {
                               type: 'button',
-                              'aria-label': `Ubah presensi ${record.student.name}`,
-                              'aria-haspopup': 'menu',
-                              'aria-expanded': 'false',
-                              class: 'inline-flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer',
-                              onClick: (event) => {
-                                  const trigger = event.currentTarget;
-                                  openContextMenu({
-                                      trigger,
-                                      items: [
-                                          ...STATUS_OPTIONS.map((opt) => ({
-                                              role: 'menuitemradio',
-                                              label: opt.label,
-                                              icon: opt.icon,
-                                              iconClass: opt.iconClass,
-                                              checked: record.status === opt.value,
-                                              onSelect: () => {
-                                                  records[index].status = opt.value;
-                                                  hideError();
-                                                  renderRows();
-                                              },
-                                          })),
-                                          { separator: true },
-                                          {
-                                              role: 'menuitem',
-                                              label: record.note ? 'Ubah catatan' : 'Tambah catatan',
-                                              icon: 'file-text',
-                                              onSelect: () => openNoteModal(index, trigger),
-                                          },
-                                      ],
-                                  });
-                              },
+                              class: 'inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 cursor-pointer',
+                              onClick: (event) => openNoteModal(index, event.currentTarget),
                           },
-                          createIcon('more-vertical', 'size-5'),
+                          createIcon('file-text', 'size-4 shrink-0'),
+                          record.note ? 'Ubah catatan' : 'Catatan',
                       )
                     : el(
                           'span',
-                          { class: 'shrink-0 px-2 text-xs text-ink-muted' },
+                          { class: 'shrink-0 rounded-control border border-line bg-bg px-2.5 py-1 text-sm font-medium text-ink-muted' },
                           'Pindah',
+                      );
+
+                const statusControls = record.editable
+                    ? el(
+                          'div',
+                          {
+                              class: 'attendance-options-grid mt-3',
+                              role: 'group',
+                              'aria-label': `Status presensi ${record.student.name}`,
+                          },
+                          ...STATUS_OPTIONS.map((opt) => {
+                              const isSelected = record.status === opt.value;
+                              return el(
+                                  'button',
+                                  {
+                                      type: 'button',
+                                      'aria-pressed': String(isSelected),
+                                      class: `flex min-h-12 items-center justify-center rounded-control px-2 py-2 text-base leading-tight text-center transition-colors cursor-pointer ${
+                                          isSelected ? opt.selectedClass : UNSELECTED_CLASS
+                                      }`,
+                                      onClick: () => {
+                                          records[index].status = opt.value;
+                                          hideError();
+                                          renderRows();
+                                      },
+                                  },
+                                  opt.label,
+                              );
+                          }),
+                      )
+                    : el(
+                          'p',
+                          { class: 'mt-2 text-sm text-ink-muted' },
+                          `Status tersimpan: ${STATUS_OPTIONS.find((o) => o.value === record.status)?.label ?? '–'}`,
                       );
 
                 return el(
                     'li',
-                    {
-                        class: 'flex items-center justify-between gap-2 px-4 py-3 lg:px-6',
-                    },
+                    { class: 'px-4 py-4 lg:px-6' },
                     el(
                         'div',
-                        { class: 'min-w-0 grow' },
-                        el('p', { class: 'text-sm font-medium text-ink break-words' }, record.student.name),
-                        el('p', { class: 'mt-0.5 text-xs text-ink-muted tabular-nums' }, record.student.nis),
-                        noteLine,
+                        { class: 'flex items-start justify-between gap-3' },
+                        el(
+                            'div',
+                            { class: 'min-w-0 grow' },
+                            el('p', { class: 'text-base leading-snug font-semibold text-ink break-words' }, record.student.name),
+                            el('p', { class: 'mt-0.5 text-sm text-ink-muted tabular-nums' }, `NIS ${record.student.nis}`),
+                            noteLine,
+                        ),
+                        noteButton,
                     ),
-                    el(
-                        'div',
-                        { class: 'flex shrink-0 items-center gap-1.5' },
-                        statusBadge,
-                        menuTrigger,
-                    ),
+                    statusControls,
                 );
             }),
         );
 
         listRegion.replaceChildren(list);
         renderSummary();
-        saveBtn.textContent = isExistingSession ? 'Simpan perubahan' : 'Simpan presensi';
+        saveBtn.textContent = isExistingSession ? 'Simpan perubahan presensi' : 'Simpan presensi';
         stickyBar.hidden = false;
     };
 
-    const loadAttendance = async () => {
+    const loadAttendance = async ({ keepSavedBanner = false } = {}) => {
         const classroomId = classSelect.value;
         const date = dateInput.value;
 
         hideError();
+        if (!keepSavedBanner) {
+            hideSaved();
+        }
         modeBanner.hidden = true;
         stickyBar.hidden = true;
         records = [];
@@ -206,7 +234,7 @@ export async function initPresensiPage() {
             return;
         }
 
-        listRegion.replaceChildren(createSkeletonRows(8));
+        listRegion.replaceChildren(createSkeletonRows(6));
 
         try {
             const sessionList = await api(
@@ -225,7 +253,7 @@ export async function initPresensiPage() {
                     note: rec.note ?? '',
                     editable: Boolean(rec.editable),
                 }));
-                modeDetail.textContent = `Presensi ${formatTanggal(session.date)} oleh ${session.creator?.name ?? 'petugas'}. Perubahan akan memperbarui catatan yang ada.`;
+                modeDetail.textContent = `Diisi pada ${formatTanggal(session.date)} oleh ${session.creator?.name ?? 'petugas'}. Perubahan akan memperbarui data yang ada.`;
                 modeBanner.hidden = false;
             } else {
                 const enrollments = await api('GET', `classrooms/${classroomId}/enrollments`);
@@ -243,13 +271,13 @@ export async function initPresensiPage() {
             listRegion.replaceChildren(
                 createEmptyState(
                     'Gagal memuat presensi',
-                    error.message || 'Periksa koneksi Anda lalu coba lagi.',
+                    error.message || 'Gagal memuat. Periksa internet, lalu coba lagi.',
                     el(
                         'button',
                         {
                             type: 'button',
-                            class: 'inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer',
-                            onClick: loadAttendance,
+                            class: 'inline-flex min-h-12 items-center rounded-control border border-line-strong bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-subtle cursor-pointer',
+                            onClick: () => loadAttendance(),
                         },
                         'Coba lagi',
                     ),
@@ -291,20 +319,26 @@ export async function initPresensiPage() {
                 })),
             };
             const result = await api('PUT', `classrooms/${classroomId}/attendance`, payload);
-            showToast(`Presensi tersimpan untuk ${result.saved} siswa.`);
-            await loadAttendance();
-        } catch (error) {
-            // Biarkan semua perubahan lokal tetap utuh agar guru bisa mencoba simpan ulang.
-            showError(error.message || 'Koneksi terputus atau server menolak data. Pilihan Anda belum hilang, silakan coba simpan ulang.');
+            const savedAt = formatJam(new Date());
+            const message = `Presensi tersimpan pukul ${savedAt}`;
+            const detail = `${result.saved} siswa tercatat untuk tanggal ${formatTanggal(date)}.`;
+
+            showPersistentBanner(savedBanner, message, detail, 'success');
+            showToast(`${message} (${result.saved} siswa).`);
+            await loadAttendance({ keepSavedBanner: true });
+            savedBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch {
+            // Biarkan seluruh pilihan guru tetap utuh agar tidak perlu mengisi ulang.
+            showError('Gagal menyimpan. Periksa internet, lalu coba lagi. Pilihan Anda belum hilang.');
             errorBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } finally {
             saveBtn.disabled = false;
-            saveBtn.textContent = isExistingSession ? 'Simpan perubahan' : 'Simpan presensi';
+            saveBtn.textContent = isExistingSession ? 'Simpan perubahan presensi' : 'Simpan presensi';
         }
     });
 
-    classSelect?.addEventListener('change', loadAttendance);
-    dateInput?.addEventListener('change', loadAttendance);
+    classSelect?.addEventListener('change', () => loadAttendance());
+    dateInput?.addEventListener('change', () => loadAttendance());
 
     listRegion.replaceChildren(createSkeletonRows(6));
 
@@ -336,7 +370,7 @@ export async function initPresensiPage() {
         listRegion.replaceChildren(
             createEmptyState(
                 'Gagal memuat daftar kelas',
-                error.message || 'Terjadi kesalahan saat menghubungi server.',
+                error.message || 'Gagal memuat. Periksa internet, lalu coba lagi.',
             ),
         );
     }

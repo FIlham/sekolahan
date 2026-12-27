@@ -1,5 +1,5 @@
 import { api } from '../lib/api.js';
-import { debounce } from '../lib/format.js';
+import { debounce, formatJam } from '../lib/format.js';
 import {
     clearFormErrors,
     closeDialog,
@@ -10,11 +10,13 @@ import {
     openDialog,
     renderPagination,
     setFieldError,
+    showPersistentBanner,
     showToast,
 } from '../lib/ui.js';
 
 export async function initSiswaPage(user) {
     const isAdmin = user.role === 'admin';
+    const statusBanner = document.getElementById('siswa-status-banner');
     const addBtn = document.getElementById('btn-open-add-student');
     const drawer = document.getElementById('drawer-add-student');
     const form = document.getElementById('form-add-student');
@@ -38,8 +40,8 @@ export async function initSiswaPage(user) {
             const active = btn.dataset.status === state.status;
             btn.setAttribute('aria-pressed', String(active));
             btn.className = active
-                ? 'min-h-9 rounded-control border border-accent bg-accent-bg px-3 text-xs font-medium text-accent cursor-pointer'
-                : 'min-h-9 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer';
+                ? 'min-h-12 rounded-control border border-accent bg-accent-bg px-3.5 text-base font-semibold text-accent lg:min-h-10 lg:text-sm cursor-pointer'
+                : 'min-h-12 rounded-control border border-line-strong bg-surface px-3.5 text-base font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 lg:text-sm cursor-pointer';
         });
     };
 
@@ -77,7 +79,7 @@ export async function initSiswaPage(user) {
                           'button',
                           {
                               type: 'button',
-                              class: 'inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer',
+                              class: 'inline-flex min-h-12 items-center rounded-control border border-line-strong bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 lg:text-sm cursor-pointer',
                               onClick: clearFilters,
                           },
                           'Hapus filter & pencarian',
@@ -87,7 +89,7 @@ export async function initSiswaPage(user) {
                             'button',
                             {
                                 type: 'button',
-                                class: 'inline-flex min-h-9 items-center rounded-control bg-accent px-3 text-sm font-medium text-white hover:bg-accent-hover cursor-pointer',
+                                class: 'inline-flex min-h-12 items-center rounded-control bg-accent px-4 text-base font-semibold text-white hover:bg-accent-hover lg:min-h-10 lg:text-sm cursor-pointer',
                                 onClick: () => openAddDrawer(),
                             },
                             'Tambah siswa pertama',
@@ -96,7 +98,7 @@ export async function initSiswaPage(user) {
 
                 tableRegion.replaceChildren(
                     createEmptyState(
-                        hasFilter ? 'Pencarian nihil' : 'Belum ada data siswa',
+                        hasFilter ? 'Siswa tidak ditemukan' : 'Belum ada data siswa',
                         hasFilter
                             ? 'Tidak ada siswa yang cocok dengan nama, NIS, atau status yang dipilih.'
                             : 'Data siswa akan tampil di sini setelah ditambahkan oleh admin.',
@@ -106,22 +108,46 @@ export async function initSiswaPage(user) {
                 return;
             }
 
-            const table = el(
+            // Baris bertumpuk untuk HP (< lg), tanpa geser ke samping
+            const mobileList = el(
+                'ul',
+                { class: 'divide-y divide-line lg:hidden', 'aria-label': 'Daftar siswa' },
+                ...rows.map((student) =>
+                    el(
+                        'li',
+                        { class: 'flex items-start justify-between gap-3 px-4 py-4' },
+                        el(
+                            'div',
+                            { class: 'min-w-0 grow' },
+                            el('p', { class: 'text-base leading-snug font-semibold text-ink break-words' }, student.name),
+                            el(
+                                'p',
+                                { class: 'mt-0.5 text-sm text-ink-muted tabular-nums' },
+                                `NIS ${student.nis} · ${student.gender === 'P' ? 'Perempuan' : 'Laki-laki'}`,
+                            ),
+                        ),
+                        el('div', { class: 'shrink-0' }, createBadge(student.status)),
+                    ),
+                ),
+            );
+
+            // Tabel body-dense khusus desktop (>= lg)
+            const desktopTable = el(
                 'div',
-                { class: 'overflow-x-auto', tabindex: '0', 'aria-label': 'Tabel daftar siswa' },
+                { class: 'hidden overflow-x-auto lg:block', tabindex: '0', 'aria-label': 'Tabel daftar siswa' },
                 el(
                     'table',
-                    { class: 'w-full min-w-[540px] border-collapse text-left text-sm' },
+                    { class: 'w-full border-collapse text-left text-sm leading-[1.45] tabular-nums' },
                     el(
                         'thead',
-                        { class: 'border-b border-line bg-bg text-xs font-medium text-ink-muted' },
+                        { class: 'border-b border-line bg-bg text-sm font-medium text-ink-muted' },
                         el(
                             'tr',
                             {},
-                            el('th', { scope: 'col', class: 'px-4 py-2.5 lg:pl-8 w-32' }, 'NIS'),
-                            el('th', { scope: 'col', class: 'px-4 py-2.5' }, 'Nama'),
-                            el('th', { scope: 'col', class: 'px-4 py-2.5 w-20 text-center' }, 'L/P'),
-                            el('th', { scope: 'col', class: 'px-4 py-2.5 lg:pr-8 w-36' }, 'Status'),
+                            el('th', { scope: 'col', class: 'w-32 py-3 pr-4 pl-8' }, 'NIS'),
+                            el('th', { scope: 'col', class: 'px-4 py-3' }, 'Nama'),
+                            el('th', { scope: 'col', class: 'w-20 px-4 py-3 text-center' }, 'L/P'),
+                            el('th', { scope: 'col', class: 'w-40 py-3 pr-8 pl-4' }, 'Status'),
                         ),
                     ),
                     el(
@@ -131,17 +157,17 @@ export async function initSiswaPage(user) {
                             el(
                                 'tr',
                                 { class: 'hover:bg-bg/70 transition-colors' },
-                                el('td', { class: 'px-4 py-3 font-medium text-ink tabular-nums lg:pl-8' }, student.nis),
-                                el('td', { class: 'px-4 py-3 text-ink max-w-md break-words' }, student.name),
+                                el('td', { class: 'py-3 pr-4 pl-8 font-medium text-ink' }, student.nis),
+                                el('td', { class: 'max-w-md px-4 py-3 font-semibold text-ink break-words' }, student.name),
                                 el('td', { class: 'px-4 py-3 text-center text-ink-muted' }, student.gender),
-                                el('td', { class: 'px-4 py-3 lg:pr-8' }, createBadge(student.status)),
+                                el('td', { class: 'py-3 pr-8 pl-4' }, createBadge(student.status)),
                             ),
                         ),
                     ),
                 ),
             );
 
-            tableRegion.replaceChildren(table);
+            tableRegion.replaceChildren(mobileList, desktopTable);
             renderPagination(paginationRegion, data, (nextPage) => {
                 state.page = nextPage;
                 loadStudents();
@@ -150,12 +176,12 @@ export async function initSiswaPage(user) {
             tableRegion.replaceChildren(
                 createEmptyState(
                     'Gagal memuat daftar siswa',
-                    error.message || 'Terjadi kesalahan saat menghubungi server.',
+                    error.message || 'Gagal memuat. Periksa internet, lalu coba lagi.',
                     el(
                         'button',
                         {
                             type: 'button',
-                            class: 'inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer',
+                            class: 'inline-flex min-h-12 items-center rounded-control border border-line-strong bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 lg:text-sm cursor-pointer',
                             onClick: loadStudents,
                         },
                         'Coba lagi',
@@ -249,10 +275,18 @@ export async function initSiswaPage(user) {
 
         try {
             const student = await api('POST', 'students', payload);
+            const savedAt = formatJam(new Date());
             closeDialog(drawer);
-            showToast(`Siswa ${student.name} (NIS ${student.nis}) berhasil ditambahkan.`);
+            showPersistentBanner(
+                statusBanner,
+                `Siswa berhasil ditambahkan pukul ${savedAt}`,
+                `${student.name} (NIS ${student.nis}) sudah masuk ke daftar siswa.`,
+                'success',
+            );
+            showToast(`Siswa ${student.name} (NIS ${student.nis}) ditambahkan.`);
             state.page = 1;
             await loadStudents();
+            statusBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } catch (error) {
             if (error.status === 422 && error.errors) {
                 Object.entries(error.errors).forEach(([field, msgs]) => {
@@ -265,7 +299,7 @@ export async function initSiswaPage(user) {
                 form.querySelector('[aria-invalid="true"]')?.focus();
             } else {
                 if (formAlertText) {
-                    formAlertText.textContent = error.message || 'Gagal menyimpan siswa.';
+                    formAlertText.textContent = 'Gagal menyimpan. Periksa internet, lalu coba lagi. Isian Anda belum hilang.';
                 }
                 if (formAlert) {
                     formAlert.hidden = false;

@@ -1,5 +1,6 @@
 import { api } from '../lib/api.js';
 import {
+    formatJam,
     formatPeriode,
     formatRupiah,
     formatRupiahInput,
@@ -18,11 +19,23 @@ import {
     getSessionReceipts,
     openDialog,
     renderPagination,
+    resolveInvoiceBadgeStatus,
     saveSessionReceipt,
     setFieldError,
+    showPersistentBanner,
     showToast,
     updateSessionReceipt,
 } from '../lib/ui.js';
+
+function getRemaining(inv) {
+    if (inv.status === 'paid') {
+        return 0;
+    }
+    if (typeof inv.remaining === 'number') {
+        return Math.max(0, inv.remaining);
+    }
+    return Math.max(0, Number(inv.amount || 0) - Number(inv.paid_amount || 0));
+}
 
 export async function initTagihanPage(user) {
     const isCashier = ['admin', 'bendahara'].includes(user.role);
@@ -31,6 +44,7 @@ export async function initTagihanPage(user) {
         createBtn.hidden = false;
     }
 
+    const statusBanner = document.getElementById('tagihan-status-banner');
     const chipsContainer = document.getElementById('tagihan-filter-chips');
     const searchInput = document.getElementById('tagihan-search');
     const filterNote = document.getElementById('tagihan-filter-note');
@@ -89,8 +103,8 @@ export async function initTagihanPage(user) {
             const active = btn.dataset.filter === state.filter;
             btn.setAttribute('aria-pressed', String(active));
             btn.className = active
-                ? 'min-h-9 rounded-control border border-accent bg-accent-bg px-3 text-xs font-medium text-accent cursor-pointer'
-                : 'min-h-9 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer';
+                ? 'min-h-12 rounded-control border border-accent bg-accent-bg px-3.5 text-base font-semibold text-accent lg:min-h-10 lg:text-sm cursor-pointer'
+                : 'min-h-12 rounded-control border border-line-strong bg-surface px-3.5 text-base font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 lg:text-sm cursor-pointer';
         });
     };
 
@@ -109,19 +123,19 @@ export async function initTagihanPage(user) {
             ...receipts.map((item) =>
                 el(
                     'div',
-                    { class: 'flex flex-col justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center lg:px-8' },
+                    { class: 'flex flex-col justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center lg:px-8' },
                     el(
                         'div',
                         { class: 'min-w-0' },
                         el(
                             'div',
                             { class: 'flex flex-wrap items-center gap-2' },
-                            el('span', { class: 'text-sm font-semibold text-ink tabular-nums' }, item.receipt_number),
+                            el('span', { class: 'text-base font-semibold text-ink tabular-nums lg:text-sm' }, item.receipt_number),
                             item.voided_at ? createBadge('voided') : createBadge('paid', 'Tercatat'),
                         ),
                         el(
                             'p',
-                            { class: 'mt-0.5 text-xs text-ink-muted tabular-nums' },
+                            { class: 'mt-1 text-sm text-ink-muted tabular-nums' },
                             `${item.student_name} · ${formatPeriode(item.period)} · ${formatRupiah(item.amount)} (${item.method === 'transfer' ? 'Transfer' : 'Tunai'})`,
                         ),
                     ),
@@ -132,9 +146,9 @@ export async function initTagihanPage(user) {
                             'a',
                             {
                                 href: `/kuitansi/${encodeURIComponent(item.receipt_number)}`,
-                                class: 'inline-flex min-h-9 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-subtle',
+                                class: 'inline-flex min-h-12 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3.5 text-base font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 lg:text-sm',
                             },
-                            createIcon('printer', 'size-3.5'),
+                            createIcon('printer', 'size-4'),
                             'Kuitansi A5',
                         ),
                         item.voided_at
@@ -143,10 +157,10 @@ export async function initTagihanPage(user) {
                                   'button',
                                   {
                                       type: 'button',
-                                      class: 'inline-flex min-h-9 items-center gap-1.5 rounded-control border border-danger-border bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-bg cursor-pointer',
+                                      class: 'inline-flex min-h-12 items-center gap-1.5 rounded-control border border-danger bg-surface px-3.5 text-base font-semibold text-danger hover:bg-danger-bg lg:min-h-10 lg:text-sm cursor-pointer',
                                       onClick: (event) => openVoidDialog(item, event.currentTarget),
                                   },
-                                  'Batalkan',
+                                  'Batalkan pembayaran',
                               ),
                     ),
                 ),
@@ -156,7 +170,7 @@ export async function initTagihanPage(user) {
 
     const resolveRemainingForInvoice = async (invoice) => {
         if (typeof invoice.remaining === 'number') {
-            return { remaining: invoice.remaining, exact: true };
+            return { remaining: Math.max(0, invoice.remaining), exact: true };
         }
         if (invoice.status === 'unpaid') {
             return { remaining: Number(invoice.amount || 0), exact: true };
@@ -165,7 +179,6 @@ export async function initTagihanPage(user) {
             return { remaining: 0, exact: true };
         }
 
-        // Cari sisa akurat dari endpoint tunggakan bila tagihan berstatus partial.
         try {
             let page = 1;
             const maxPages = 5;
@@ -173,7 +186,7 @@ export async function initTagihanPage(user) {
                 const res = await api('GET', `invoices/outstanding?page=${page}`);
                 const found = (res.data ?? []).find((item) => item.id === invoice.id);
                 if (found && typeof found.remaining === 'number') {
-                    return { remaining: found.remaining, exact: true };
+                    return { remaining: Math.max(0, found.remaining), exact: true };
                 }
                 if (page >= (res.last_page ?? 1)) {
                     break;
@@ -248,7 +261,7 @@ export async function initTagihanPage(user) {
 
         const showLocalNote = state.filter === 'overdue' || Boolean(state.query);
         if (showLocalNote && state.paginator && (state.paginator.last_page ?? 1) > 1) {
-            filterNote.textContent = `Penyaringan "${state.query || 'Lewat jatuh tempo'}" berlaku pada halaman ${state.paginator.current_page} dari ${state.paginator.last_page} (API belum menyediakan filter server-side).`;
+            filterNote.textContent = `Penyaringan "${state.query || 'Lewat jatuh tempo'}" berlaku pada halaman ${state.paginator.current_page} dari ${state.paginator.last_page}.`;
             filterNote.hidden = false;
         } else {
             filterNote.hidden = true;
@@ -267,7 +280,7 @@ export async function initTagihanPage(user) {
                               'button',
                               {
                                   type: 'button',
-                                  class: 'inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer',
+                                  class: 'inline-flex min-h-12 items-center rounded-control border border-line-strong bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 lg:text-sm cursor-pointer',
                                   onClick: () => {
                                       state.filter = 'all';
                                       state.query = '';
@@ -284,7 +297,7 @@ export async function initTagihanPage(user) {
                                 'a',
                                 {
                                     href: '/tagihan/buat',
-                                    class: 'inline-flex min-h-9 items-center rounded-control bg-accent px-3 text-sm font-medium text-white hover:bg-accent-hover',
+                                    class: 'inline-flex min-h-12 items-center rounded-control bg-accent px-4 text-base font-semibold text-white hover:bg-accent-hover lg:min-h-10 lg:text-sm',
                                 },
                                 'Buat tagihan pertama',
                             )
@@ -296,25 +309,88 @@ export async function initTagihanPage(user) {
 
         const showRemaining = state.filter !== 'all';
 
-        const table = el(
+        // Baris bertumpuk untuk HP (< lg), tanpa geser ke samping
+        const mobileList = el(
+            'ul',
+            { class: 'divide-y divide-line lg:hidden', 'aria-label': 'Daftar tagihan' },
+            ...filtered.map((inv) => {
+                const overdue = isOverdue(inv.due_date, inv.status);
+                const studentName = inv.enrollment?.student?.name ?? 'Siswa';
+                const feeLabel = inv.fee_type?.name ?? state.feeTypesById.get(inv.fee_type_id);
+                const classroomLabel = inv.enrollment?.classroom?.name;
+                const badgeStatus = resolveInvoiceBadgeStatus(inv, isOverdue);
+                const remaining = getRemaining(inv);
+
+                return el(
+                    'li',
+                    { class: 'px-4 py-4' },
+                    el(
+                        'div',
+                        { class: 'flex items-start justify-between gap-3' },
+                        el(
+                            'div',
+                            { class: 'min-w-0 grow' },
+                            el('p', { class: 'text-base leading-snug font-semibold text-ink break-words' }, studentName),
+                            el(
+                                'p',
+                                { class: 'mt-0.5 text-sm text-ink-muted tabular-nums' },
+                                [feeLabel, formatPeriode(inv.period), classroomLabel].filter(Boolean).join(' · '),
+                            ),
+                            el(
+                                'p',
+                                { class: `mt-1 text-sm tabular-nums ${overdue ? 'font-semibold text-danger' : 'text-ink-muted'}` },
+                                `Jatuh tempo ${formatTanggal(inv.due_date)}`,
+                            ),
+                        ),
+                        el(
+                            'div',
+                            { class: 'shrink-0 text-right tabular-nums' },
+                            el('p', { class: 'text-base font-bold text-ink' }, formatRupiah(inv.status === 'paid' ? inv.amount : remaining)),
+                            inv.status === 'partial'
+                                ? el('p', { class: 'text-sm text-ink-muted' }, `dari ${formatRupiah(inv.amount)}`)
+                                : null,
+                        ),
+                    ),
+                    el(
+                        'div',
+                        { class: 'mt-3 flex flex-wrap items-center justify-between gap-2' },
+                        createBadge(badgeStatus),
+                        isCashier && inv.status !== 'paid'
+                            ? el(
+                                  'button',
+                                  {
+                                      type: 'button',
+                                      class: 'inline-flex min-h-12 items-center rounded-control border border-line-strong bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-subtle cursor-pointer',
+                                      onClick: (event) => openPayDrawer(inv, event.currentTarget),
+                                  },
+                                  'Catat bayar',
+                              )
+                            : null,
+                    ),
+                );
+            }),
+        );
+
+        // Tabel body-dense khusus desktop (>= lg)
+        const desktopTable = el(
             'div',
-            { class: 'overflow-x-auto', tabindex: '0', 'aria-label': 'Tabel daftar tagihan' },
+            { class: 'hidden overflow-x-auto lg:block', tabindex: '0', 'aria-label': 'Tabel daftar tagihan' },
             el(
                 'table',
-                { class: 'w-full min-w-[700px] border-collapse text-left text-sm' },
+                { class: 'w-full border-collapse text-left text-sm leading-[1.45] tabular-nums' },
                 el(
                     'thead',
-                    { class: 'border-b border-line bg-bg text-xs font-medium text-ink-muted' },
+                    { class: 'border-b border-line bg-bg text-sm font-medium text-ink-muted' },
                     el(
                         'tr',
                         {},
-                        el('th', { scope: 'col', class: 'px-4 py-2.5 lg:pl-8' }, 'Nama siswa'),
-                        el('th', { scope: 'col', class: 'px-4 py-2.5 w-32' }, 'Periode'),
-                        el('th', { scope: 'col', class: 'px-4 py-2.5 w-32 text-right' }, 'Nominal'),
-                        showRemaining ? el('th', { scope: 'col', class: 'px-4 py-2.5 w-32 text-right' }, 'Sisa') : null,
-                        el('th', { scope: 'col', class: 'px-4 py-2.5 w-40' }, 'Jatuh tempo'),
-                        el('th', { scope: 'col', class: 'px-4 py-2.5 w-36' }, 'Status'),
-                        isCashier ? el('th', { scope: 'col', class: 'px-4 py-2.5 w-28 text-right lg:pr-8' }, 'Aksi') : null,
+                        el('th', { scope: 'col', class: 'py-3 pr-4 pl-8' }, 'Nama siswa'),
+                        el('th', { scope: 'col', class: 'w-32 px-4 py-3' }, 'Periode'),
+                        el('th', { scope: 'col', class: 'w-36 px-4 py-3 text-right' }, 'Nominal'),
+                        showRemaining ? el('th', { scope: 'col', class: 'w-36 px-4 py-3 text-right' }, 'Sisa') : null,
+                        el('th', { scope: 'col', class: 'w-40 px-4 py-3' }, 'Jatuh tempo'),
+                        el('th', { scope: 'col', class: 'w-48 px-4 py-3' }, 'Status'),
+                        isCashier ? el('th', { scope: 'col', class: 'w-36 py-3 pr-8 pl-4 text-right' }, 'Aksi') : null,
                     ),
                 ),
                 el(
@@ -325,54 +401,49 @@ export async function initTagihanPage(user) {
                         const studentName = inv.enrollment?.student?.name ?? 'Siswa';
                         const feeLabel = inv.fee_type?.name ?? state.feeTypesById.get(inv.fee_type_id);
                         const classroomLabel = inv.enrollment?.classroom?.name;
+                        const badgeStatus = resolveInvoiceBadgeStatus(inv, isOverdue);
 
                         return el(
                             'tr',
                             { class: 'hover:bg-bg/70 transition-colors' },
                             el(
                                 'td',
-                                { class: 'max-w-xs px-4 py-3 lg:pl-8' },
-                                el('p', { class: 'font-medium text-ink break-words' }, studentName),
+                                { class: 'max-w-xs py-3 pr-4 pl-8' },
+                                el('p', { class: 'font-semibold text-ink break-words' }, studentName),
                                 feeLabel || classroomLabel
                                     ? el(
                                           'p',
-                                          { class: 'mt-0.5 text-xs text-ink-muted' },
+                                          { class: 'mt-0.5 text-sm font-normal text-ink-muted' },
                                           [feeLabel, classroomLabel].filter(Boolean).join(' · '),
                                       )
                                     : null,
                             ),
-                            el('td', { class: 'px-4 py-3 text-ink-muted tabular-nums' }, formatPeriode(inv.period)),
-                            el('td', { class: 'px-4 py-3 text-right font-medium text-ink tabular-nums' }, formatRupiah(inv.amount)),
+                            el('td', { class: 'px-4 py-3 text-ink-muted' }, formatPeriode(inv.period)),
+                            el('td', { class: 'px-4 py-3 text-right font-medium text-ink' }, formatRupiah(inv.amount)),
                             showRemaining
                                 ? el(
                                       'td',
-                                      { class: 'px-4 py-3 text-right font-semibold text-ink tabular-nums' },
-                                      formatRupiah(inv.remaining ?? inv.amount),
+                                      { class: 'px-4 py-3 text-right font-semibold text-ink' },
+                                      formatRupiah(getRemaining(inv)),
                                   )
                                 : null,
                             el(
                                 'td',
-                                { class: `px-4 py-3 tabular-nums ${overdue ? 'font-medium text-danger' : 'text-ink-muted'}` },
-                                el(
-                                    'span',
-                                    { class: 'inline-flex items-center gap-1 whitespace-nowrap' },
-                                    overdue ? createIcon('alert-circle', 'size-3.5 shrink-0') : null,
-                                    formatTanggal(inv.due_date),
-                                ),
-                                overdue ? el('span', { class: 'block text-xs font-medium text-danger' }, 'Lewat jatuh tempo') : null,
+                                { class: `px-4 py-3 ${overdue ? 'font-semibold text-danger' : 'text-ink-muted'}` },
+                                formatTanggal(inv.due_date),
                             ),
-                            el('td', { class: 'px-4 py-3' }, createBadge(inv.status)),
+                            el('td', { class: 'px-4 py-3' }, createBadge(badgeStatus)),
                             isCashier
                                 ? el(
                                       'td',
-                                      { class: 'px-4 py-3 text-right lg:pr-8' },
+                                      { class: 'py-3 pr-8 pl-4 text-right' },
                                       inv.status === 'paid'
-                                          ? el('span', { class: 'text-xs text-ink-muted' }, '—')
+                                          ? el('span', { class: 'text-sm text-ink-muted' }, '—')
                                           : el(
                                                 'button',
                                                 {
                                                     type: 'button',
-                                                    class: 'inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink hover:border-accent hover:text-accent cursor-pointer',
+                                                    class: 'inline-flex min-h-10 items-center rounded-control border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-subtle cursor-pointer',
                                                     onClick: (event) => openPayDrawer(inv, event.currentTarget),
                                                 },
                                                 'Bayar',
@@ -385,7 +456,7 @@ export async function initTagihanPage(user) {
             ),
         );
 
-        tableRegion.replaceChildren(table);
+        tableRegion.replaceChildren(mobileList, desktopTable);
     };
 
     const loadInvoices = async () => {
@@ -406,12 +477,12 @@ export async function initTagihanPage(user) {
             tableRegion.replaceChildren(
                 createEmptyState(
                     'Gagal memuat daftar tagihan',
-                    error.message || 'Terjadi kesalahan saat menghubungi server.',
+                    error.message || 'Gagal memuat. Periksa internet, lalu coba lagi.',
                     el(
                         'button',
                         {
                             type: 'button',
-                            class: 'inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-subtle cursor-pointer',
+                            class: 'inline-flex min-h-12 items-center rounded-control border border-line-strong bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-subtle lg:min-h-10 lg:text-sm cursor-pointer',
                             onClick: loadInvoices,
                         },
                         'Coba lagi',
@@ -474,7 +545,7 @@ export async function initTagihanPage(user) {
             setFieldError(
                 payForm,
                 'amount',
-                `Nominal melebihi sisa tagihan (${formatRupiah(activeRemaining)}).`,
+                `Nominal melebihi sisa tagihan (${formatRupiah(activeRemaining)}). Kurangi nominal lalu simpan lagi.`,
             );
             payAmountInput.focus();
             return;
@@ -486,6 +557,7 @@ export async function initTagihanPage(user) {
         try {
             const payment = await api('POST', `invoices/${activeInvoice.id}/payments`, { amount, method });
             const remainingAfter = Math.max(0, activeRemaining - amount);
+            const studentName = activeInvoice.enrollment?.student?.name ?? 'Siswa';
 
             saveSessionReceipt({
                 payment_id: payment.id,
@@ -495,7 +567,7 @@ export async function initTagihanPage(user) {
                 method: payment.method,
                 remaining_after: remainingAfter,
                 received_by_name: user.name,
-                student_name: activeInvoice.enrollment?.student?.name ?? 'Siswa',
+                student_name: studentName,
                 student_nis: activeInvoice.enrollment?.student?.nis ?? '–',
                 fee_type_name:
                     activeInvoice.fee_type?.name ??
@@ -506,16 +578,24 @@ export async function initTagihanPage(user) {
                 void_reason: null,
             });
 
+            const savedAt = formatJam(new Date());
             closeDialog(payDrawer);
             renderSessionPayments();
-            showToast(`Pembayaran tersimpan. Nomor kuitansi: ${payment.receipt_number}.`);
+            showPersistentBanner(
+                statusBanner,
+                `Pembayaran tersimpan pukul ${savedAt}`,
+                `${studentName} · ${formatRupiah(amount)} · No. kuitansi ${payment.receipt_number}.`,
+                'success',
+            );
+            showToast(`Pembayaran tersimpan (${payment.receipt_number}).`);
             await loadInvoices();
+            statusBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } catch (error) {
             if (error.status === 422 && error.errors?.amount) {
                 setFieldError(payForm, 'amount', error.errors.amount[0]);
                 payAmountInput.focus();
             } else {
-                payAlertText.textContent = error.message || 'Gagal mencatat pembayaran.';
+                payAlertText.textContent = 'Gagal menyimpan. Periksa internet, lalu coba lagi. Isian Anda belum hilang.';
                 payAlert.hidden = false;
             }
         } finally {
@@ -548,10 +628,18 @@ export async function initTagihanPage(user) {
                 voided_at: updated.voided_at ?? new Date().toISOString(),
                 void_reason: updated.void_reason ?? reason,
             });
+            const voidedAt = formatJam(new Date());
             closeDialog(voidDialog);
             renderSessionPayments();
+            showPersistentBanner(
+                statusBanner,
+                `Pembayaran ${activeVoidSnapshot.receipt_number} dibatalkan pukul ${voidedAt}`,
+                `Alasan: ${reason}. Sisa tagihan siswa sudah diperbarui.`,
+                'warning',
+            );
             showToast(`Pembayaran ${activeVoidSnapshot.receipt_number} dibatalkan.`);
             await loadInvoices();
+            statusBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } catch (error) {
             if (error.status === 422 && error.errors?.payment) {
                 voidAlertText.textContent = 'Pembayaran ini sudah dibatalkan sebelumnya.';
@@ -564,7 +652,7 @@ export async function initTagihanPage(user) {
             } else if (error.status === 422 && error.errors?.reason) {
                 setFieldError(voidForm, 'reason', error.errors.reason[0]);
             } else {
-                voidAlertText.textContent = error.message || 'Gagal membatalkan pembayaran.';
+                voidAlertText.textContent = 'Gagal membatalkan. Periksa internet, lalu coba lagi.';
                 voidAlert.hidden = false;
             }
         } finally {

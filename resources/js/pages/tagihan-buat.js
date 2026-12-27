@@ -165,11 +165,11 @@ export async function initTagihanBuatPage() {
             closeDialog(confirmDialog);
 
             if (created === 0) {
-                resultBox.className = 'mt-5 rounded-panel border border-warning-border bg-warning-bg px-4 py-4 text-sm text-warning';
+                resultBox.className = 'mt-5 rounded-panel border border-warning-border bg-warning-bg px-4 py-4 text-base text-warning lg:text-sm';
                 resultTitle.textContent = '0 tagihan baru dibuat';
                 resultDesc.textContent = 'Semua tagihan untuk jenis, tahun ajaran, dan periode ini sudah ada sebelumnya.';
             } else {
-                resultBox.className = 'mt-5 rounded-panel border border-success-border bg-success-bg px-4 py-4 text-sm text-success';
+                resultBox.className = 'mt-5 rounded-panel border border-success-border bg-success-bg px-4 py-4 text-base text-success lg:text-sm';
                 resultTitle.textContent = `${created} tagihan baru berhasil dibuat`;
                 resultDesc.textContent = 'Tagihan sudah tersedia di halaman Daftar tagihan.';
             }
@@ -182,7 +182,7 @@ export async function initTagihanBuatPage() {
                     setFieldError(form, field, msgs[0]);
                 });
             } else {
-                alertText.textContent = error.message || 'Gagal membuat tagihan.';
+                alertText.textContent = 'Gagal membuat tagihan. Periksa internet, lalu coba lagi.';
                 alertBox.hidden = false;
             }
         } finally {

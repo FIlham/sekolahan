@@ -72,35 +72,100 @@ export function createIcon(name, className = 'size-4 shrink-0') {
 
 const BADGE_STYLES = {
     paid: { label: 'Lunas', icon: 'check-circle', cls: 'bg-success-bg text-success border-success-border' },
-    partial: { label: 'Sebagian', icon: 'clock', cls: 'bg-warning-bg text-warning border-warning-border' },
-    unpaid: { label: 'Belum bayar', icon: 'alert-circle', cls: 'bg-surface-subtle text-ink border-line-strong' },
+    partial: { label: 'Dibayar sebagian', icon: 'clock', cls: 'bg-warning-bg text-warning border-warning-border' },
+    unpaid: { label: 'Belum dibayar', icon: 'alert-circle', cls: 'bg-selected text-ink border-line-strong' },
     overdue: { label: 'Lewat jatuh tempo', icon: 'alert-circle', cls: 'bg-danger-bg text-danger border-danger-border' },
     voided: { label: 'Dibatalkan', icon: 'ban', cls: 'bg-danger-bg text-danger border-danger-border' },
     active: { label: 'Aktif', icon: 'check-circle', cls: 'bg-success-bg text-success border-success-border' },
-    graduated: { label: 'Lulus', icon: 'check', cls: 'bg-accent-bg text-accent border-accent-border' },
+    graduated: { label: 'Lulus', icon: 'check', cls: 'bg-selected text-ink border-line-strong' },
     transferred: { label: 'Pindah', icon: 'minus-circle', cls: 'bg-warning-bg text-warning border-warning-border' },
     dropped_out: { label: 'Keluar', icon: 'ban', cls: 'bg-danger-bg text-danger border-danger-border' },
-    hadir: { label: 'Hadir', icon: 'check-circle', cls: 'bg-success-bg text-success border-success-border' },
+    hadir: { label: 'Hadir', icon: 'check-circle', cls: 'bg-selected text-ink border-line-strong' },
     sakit: { label: 'Sakit', icon: 'clock', cls: 'bg-warning-bg text-warning border-warning-border' },
-    izin: { label: 'Izin', icon: 'minus-circle', cls: 'bg-accent-bg text-accent border-accent-border' },
+    izin: { label: 'Izin', icon: 'minus-circle', cls: 'bg-warning-bg text-warning border-warning-border' },
     alpa: { label: 'Alpa', icon: 'alert-circle', cls: 'bg-danger-bg text-danger border-danger-border' },
 };
+
+export function resolveInvoiceBadgeStatus(invoice, isOverdueFn) {
+    if (invoice?.status === 'paid') {
+        return 'paid';
+    }
+    if (isOverdueFn && isOverdueFn(invoice?.due_date, invoice?.status)) {
+        return 'overdue';
+    }
+    return invoice?.status ?? 'unpaid';
+}
 
 export function createBadge(status, labelOverride = null) {
     const config = BADGE_STYLES[status] ?? {
         label: labelOverride ?? String(status ?? '–'),
         icon: 'minus-circle',
-        cls: 'bg-surface-subtle text-ink-muted border-line',
+        cls: 'bg-selected text-ink border-line-strong',
     };
 
     return el(
         'span',
         {
-            class: `inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${config.cls}`,
+            class: `inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-sm leading-[1.4] font-medium whitespace-nowrap ${config.cls}`,
         },
-        createIcon(config.icon, 'size-3.5 shrink-0'),
+        createIcon(config.icon, 'size-4 shrink-0'),
         labelOverride ?? config.label,
     );
+}
+
+/**
+ * Tampilkan pesan status menetap (tidak hilang otomatis) di dalam wadah yang sudah disiapkan.
+ */
+export function showPersistentBanner(container, title, detail = '', variant = 'success') {
+    if (!container) {
+        return;
+    }
+
+    const styles = {
+        success: 'border-success-border bg-success-bg text-success',
+        warning: 'border-warning-border bg-warning-bg text-warning',
+        error: 'border-danger-border bg-danger-bg text-danger',
+        info: 'border-accent-border bg-accent-bg text-ink',
+    };
+    const icons = {
+        success: 'check-circle',
+        warning: 'clock',
+        error: 'alert-circle',
+        info: 'clock',
+    };
+
+    const closeBtn = el(
+        'button',
+        {
+            type: 'button',
+            'aria-label': 'Tutup pesan',
+            class: 'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-control border border-line-strong bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-surface-subtle cursor-pointer',
+            onClick: () => {
+                container.hidden = true;
+                container.replaceChildren();
+            },
+        },
+        createIcon('x', 'size-4 shrink-0'),
+        'Tutup',
+    );
+
+    container.className = `flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3 text-base lg:px-8 lg:text-sm ${styles[variant] ?? styles.info}`;
+    container.setAttribute('role', variant === 'error' ? 'alert' : 'status');
+    container.replaceChildren(
+        el(
+            'div',
+            { class: 'flex min-w-0 grow items-start gap-2.5' },
+            createIcon(icons[variant] ?? icons.info, 'mt-0.5 size-5 shrink-0'),
+            el(
+                'div',
+                { class: 'min-w-0' },
+                el('p', { class: 'font-semibold leading-snug' }, title),
+                detail ? el('p', { class: 'mt-0.5 text-sm leading-snug opacity-95' }, detail) : null,
+            ),
+        ),
+        closeBtn,
+    );
+    container.hidden = false;
 }
 
 export function showToast(message, variant = 'success') {
@@ -125,19 +190,19 @@ export function showToast(message, variant = 'success') {
         'div',
         {
             role: variant === 'error' ? 'alert' : 'status',
-            class: `flex items-start gap-2.5 rounded-panel border px-3.5 py-3 text-sm shadow-(--shadow-overlay) ${styles[variant] ?? styles.info}`,
+            class: `flex items-start gap-2.5 rounded-panel border px-3.5 py-3 text-base lg:text-sm shadow-(--shadow-overlay) ${styles[variant] ?? styles.info}`,
         },
-        createIcon(iconCfg.name, `mt-0.5 size-4 shrink-0 ${iconCfg.cls}`),
+        createIcon(iconCfg.name, `mt-0.5 size-5 shrink-0 ${iconCfg.cls}`),
         el('p', { class: 'grow leading-snug' }, message),
         el(
             'button',
             {
                 type: 'button',
                 'aria-label': 'Tutup pemberitahuan',
-                class: 'inline-flex size-6 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-subtle hover:text-ink cursor-pointer',
+                class: 'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-control border border-line-strong bg-surface px-2 text-sm font-semibold text-ink hover:bg-surface-subtle cursor-pointer',
                 onClick: () => toast.remove(),
             },
-            createIcon('x', 'size-3.5'),
+            'Tutup',
         ),
     );
 
@@ -171,14 +236,14 @@ export function createEmptyState(title, description = null, action = null) {
     return el(
         'div',
         { class: 'flex flex-col items-center justify-center px-6 py-14 text-center' },
-        el('p', { class: 'text-sm font-semibold text-ink' }, title),
-        description ? el('p', { class: 'mt-1 max-w-md text-sm text-ink-muted' }, description) : null,
+        el('p', { class: 'text-base font-semibold text-ink' }, title),
+        description ? el('p', { class: 'mt-1 max-w-md text-base text-ink-muted lg:text-sm' }, description) : null,
         action ? el('div', { class: 'mt-4 flex flex-wrap justify-center gap-2' }, action) : null,
     );
 }
 
 /**
- * Render paginasi bergaya `invoices.png` (ringkas, `tabular-nums`, tombol Prev/Next).
+ * Render paginasi yang nyaman di HP (48 px) dan desktop (40 px).
  */
 export function renderPagination(container, paginator, onPageChange) {
     if (!paginator || !paginator.total) {
@@ -193,7 +258,7 @@ export function renderPagination(container, paginator, onPageChange) {
         {
             type: 'button',
             disabled: page <= 1,
-            class: 'inline-flex min-h-11 items-center gap-1 rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-9 cursor-pointer',
+            class: 'inline-flex min-h-12 items-center gap-1 rounded-control border border-line-strong bg-surface px-3.5 text-base font-semibold text-ink hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-10 lg:text-sm cursor-pointer',
             onClick: () => onPageChange(page - 1),
         },
         createIcon('chevron-left', 'size-4'),
@@ -205,7 +270,7 @@ export function renderPagination(container, paginator, onPageChange) {
         {
             type: 'button',
             disabled: page >= lastPage,
-            class: 'inline-flex min-h-11 items-center gap-1 rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-9 cursor-pointer',
+            class: 'inline-flex min-h-12 items-center gap-1 rounded-control border border-line-strong bg-surface px-3.5 text-base font-semibold text-ink hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-10 lg:text-sm cursor-pointer',
             onClick: () => onPageChange(page + 1),
         },
         'Berikutnya',
@@ -215,7 +280,7 @@ export function renderPagination(container, paginator, onPageChange) {
     container.replaceChildren(
         el(
             'div',
-            { class: 'flex flex-col items-start justify-between gap-3 border-t border-line px-4 py-3 text-sm sm:flex-row sm:items-center lg:px-8' },
+            { class: 'flex flex-col items-start justify-between gap-3 border-t border-line bg-surface px-4 py-4 text-sm sm:flex-row sm:items-center lg:px-8' },
             el(
                 'p',
                 { class: 'text-ink-muted tabular-nums' },
@@ -223,8 +288,8 @@ export function renderPagination(container, paginator, onPageChange) {
             ),
             el(
                 'div',
-                { class: 'flex items-center gap-2' },
-                el('span', { class: 'mr-1 text-xs text-ink-muted tabular-nums' }, `Hal. ${page} / ${lastPage}`),
+                { class: 'flex flex-wrap items-center gap-2' },
+                el('span', { class: 'mr-1 text-sm text-ink-muted tabular-nums' }, `Halaman ${page} dari ${lastPage}`),
                 prevBtn,
                 nextBtn,
             ),

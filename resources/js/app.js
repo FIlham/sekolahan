@@ -71,13 +71,13 @@ function renderSidebarNav(role) {
                     href: item.href,
                     'aria-current': isActive ? 'page' : null,
                     class: [
-                        'flex min-h-11 items-center gap-2.5 rounded-control px-2.5 text-sm font-medium transition-colors lg:min-h-9',
+                        'flex min-h-12 items-center gap-3 rounded-control px-3 text-base transition-colors lg:min-h-10 lg:text-sm',
                         isActive
-                            ? 'bg-surface-subtle text-ink'
-                            : 'text-ink-muted hover:bg-surface-subtle hover:text-ink',
+                            ? 'bg-selected font-semibold text-ink'
+                            : 'font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink',
                     ].join(' '),
                 },
-                createIcon(item.icon, `size-4 shrink-0 ${isActive ? 'text-ink' : 'text-ink-muted'}`),
+                createIcon(item.icon, `size-5 shrink-0 lg:size-4 ${isActive ? 'text-ink' : 'text-ink-muted'}`),
                 el('span', {}, item.label),
             );
         }),

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\AcademicYear;
+use App\Models\Enrollment;
 use App\Models\FeeType;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -82,5 +85,31 @@ class BillingTest extends TestCase
         Sanctum::actingAs(User::where('role', 'ortu')->first());
 
         $this->getJson('/api/invoices/outstanding')->assertForbidden();
+    }
+
+    public function test_ortu_melihat_rincian_tagihan_anaknya_dan_pembayaran_aktif(): void
+    {
+        $ortu = User::where('role', 'ortu')->first();
+        $student = Student::factory()->create(['guardian_user_id' => $ortu->id]);
+        $enrollment = Enrollment::factory()->for($student)->create();
+        $invoice = Invoice::factory()->for($enrollment)->for(FeeType::first())->create([
+            'amount' => 150000,
+        ]);
+        $anotherGuardian = User::factory()->role(Role::Ortu)->create();
+        $anotherStudent = Student::factory()->create(['guardian_user_id' => $anotherGuardian->id]);
+        Invoice::factory()->for(Enrollment::factory()->for($anotherStudent)->create())
+            ->for(FeeType::first())->create();
+        Payment::factory()->for($invoice)->create(['amount' => 50000]);
+        Payment::factory()->for($invoice)->create(['amount' => 20000, 'voided_at' => now()]);
+
+        Sanctum::actingAs($ortu);
+
+        $this->getJson('/api/invoices')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.fee_type.name', FeeType::first()->name)
+            ->assertJsonPath('data.0.enrollment.classroom.name', $enrollment->classroom->name)
+            ->assertJsonPath('data.0.paid_amount', 50000)
+            ->assertJsonPath('data.0.remaining', 100000);
     }
 }

@@ -25,6 +25,7 @@ export async function initLoginPage() {
     if (toggleBtn && passwordInput) {
         const showIcon = toggleBtn.querySelector('[data-eye-show]');
         const hideIcon = toggleBtn.querySelector('[data-eye-hide]');
+        const toggleLabel = toggleBtn.querySelector('[data-toggle-label]');
         toggleBtn.addEventListener('click', () => {
             const willShow = passwordInput.type === 'password';
             passwordInput.type = willShow ? 'text' : 'password';
@@ -35,6 +36,9 @@ export async function initLoginPage() {
             }
             if (hideIcon) {
                 hideIcon.hidden = !willShow;
+            }
+            if (toggleLabel) {
+                toggleLabel.textContent = willShow ? 'Sembunyi' : 'Lihat';
             }
         });
     }
@@ -82,7 +86,7 @@ export async function initLoginPage() {
             window.location.href = ROLE_HOME[result.user.role] ?? '/ringkasan';
         } catch (error) {
             if (error.status === 429) {
-                showAlert('Terlalu banyak percobaan masuk. Tunggu beberapa saat sebelum mencoba lagi.');
+                showAlert('Terlalu banyak percobaan masuk. Tunggu sebentar, lalu coba lagi.');
             } else if (error.status === 422) {
                 const emailMsg = error.errors?.email?.[0];
                 const passwordMsg = error.errors?.password?.[0];
@@ -100,7 +104,7 @@ export async function initLoginPage() {
                     }
                 }
             } else {
-                showAlert(error.message || 'Gagal terhubung ke server.');
+                showAlert('Gagal masuk. Periksa internet, lalu coba lagi.');
             }
             submitBtn.disabled = false;
             submitBtn.textContent = originalLabel;

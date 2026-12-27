@@ -50,6 +50,16 @@ export function formatPeriode(period) {
     return `${BULAN_PENDEK[month] ?? match[2]} ${match[1]}`;
 }
 
+export function formatJam(date = new Date()) {
+    const value = date instanceof Date ? date : new Date(date);
+    if (Number.isNaN(value.getTime())) {
+        return '';
+    }
+    const h = String(value.getHours()).padStart(2, '0');
+    const m = String(value.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+}
+
 export function hariIniISO() {
     const now = new Date();
     const y = now.getFullYear();

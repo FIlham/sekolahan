@@ -35,42 +35,42 @@ export async function initRingkasanPage(user) {
                 el(
                     'div',
                     { class: 'flex items-center gap-2 text-base font-semibold text-warning' },
-                    createIcon('clock', 'size-4 shrink-0'),
+                    createIcon('clock', 'size-5 shrink-0'),
                     'Presensi belum diisi',
                 ),
-                el('p', { class: 'mt-1.5 text-xs text-ink-muted' }, 'Belum ada catatan presensi untuk hari ini.'),
+                el('p', { class: 'mt-1.5 text-sm text-ink-muted' }, 'Belum ada catatan presensi untuk hari ini.'),
             );
         } else {
             const rows = [
-                { key: 'hadir', label: 'Hadir', cls: 'text-success' },
+                { key: 'hadir', label: 'Hadir', cls: 'text-ink' },
                 { key: 'sakit', label: 'Sakit', cls: 'text-warning' },
-                { key: 'izin', label: 'Izin', cls: 'text-accent' },
+                { key: 'izin', label: 'Izin', cls: 'text-warning' },
                 { key: 'alpa', label: 'Alpa', cls: 'text-danger' },
             ];
 
             attendanceEl.replaceChildren(
                 el(
                     'p',
-                    { class: 'text-metric leading-tight font-semibold tracking-tight text-ink tabular-nums' },
+                    { class: 'text-metric leading-[1.2] font-bold tracking-tight text-ink tabular-nums' },
                     totalRecorded.toLocaleString('id-ID'),
                 ),
                 el(
                     'dl',
-                    { class: 'mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums' },
+                    { class: 'mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm tabular-nums' },
                     ...rows.map((row) =>
                         el(
                             'div',
                             { class: 'inline-flex items-center gap-1' },
                             el('dt', { class: 'text-ink-muted' }, row.label),
-                            el('dd', { class: `font-semibold ${row.cls}` }, String(Number(todayMap[row.key] ?? 0))),
+                            el('dd', { class: `font-bold ${row.cls}` }, String(Number(todayMap[row.key] ?? 0))),
                         ),
                     ),
                 ),
             );
         }
-    } catch (error) {
+    } catch {
         if (errorText) {
-            errorText.textContent = error.message || 'Gagal memuat ringkasan.';
+            errorText.textContent = 'Gagal memuat ringkasan. Periksa internet, lalu coba muat ulang halaman.';
         }
         if (errorBox) {
             errorBox.hidden = false;

@@ -42,6 +42,8 @@ export async function api(method, path, body = null) {
         method,
         headers,
         body: payload,
+    }).catch(() => {
+        throw new ApiError(0, 'Gagal terhubung. Periksa internet, lalu coba lagi.');
     });
 
     const text = await response.text();
@@ -49,25 +51,25 @@ export async function api(method, path, body = null) {
     try {
         data = text ? JSON.parse(text) : null;
     } catch {
-        data = { message: 'Jawaban server tidak dapat dibaca.' };
+        data = { message: 'Jawaban server belum bisa dibaca. Coba muat ulang halaman.' };
     }
 
     if (response.status === 401 && token && path !== 'login') {
         clearToken();
         window.location.href = '/login?expired=1';
-        throw new ApiError(401, 'Sesi telah berakhir. Silakan masuk kembali.');
+        throw new ApiError(401, 'Sesi sudah berakhir. Silakan masuk kembali.');
     }
 
     if (!response.ok) {
         const errors = data?.errors && typeof data.errors === 'object' ? data.errors : {};
-        let message = data?.message || 'Permintaan gagal diproses.';
+        let message = data?.message || 'Gagal memproses. Periksa internet, lalu coba lagi.';
 
         if (response.status === 429) {
-            message = 'Terlalu banyak percobaan. Silakan tunggu sebentar lalu coba lagi.';
+            message = 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.';
         } else if (response.status === 404) {
-            message = 'Data tidak ditemukan atau modul sedang dimatikan.';
+            message = 'Data tidak ditemukan atau fitur sedang dimatikan.';
         } else if (response.status === 403) {
-            message = 'Anda tidak memiliki izin untuk tindakan ini.';
+            message = 'Anda tidak punya izin untuk tindakan ini.';
         }
 
         throw new ApiError(response.status, message, errors, data);

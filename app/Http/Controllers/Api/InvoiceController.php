@@ -16,10 +16,17 @@ class InvoiceController extends Controller
     {
         $user = $request->user();
 
-        return Invoice::with('enrollment.student')
+        return Invoice::with([
+            'enrollment.student',
+            'enrollment.classroom:id,name',
+            'feeType:id,name',
+        ])
+            ->withSum(['payments as paid_amount' => fn ($q) => $q->whereNull('voided_at')], 'amount')
             ->when($user->role === Role::Ortu, fn ($q) => $q->whereHas(
                 'enrollment.student', fn ($s) => $s->where('guardian_user_id', $user->id)))
-            ->latest('id')->paginate(25);
+            ->latest('id')->paginate(25)
+            ->through(fn (Invoice $invoice) => $invoice->setAttribute(
+                'remaining', $invoice->amount - (int) $invoice->paid_amount));
     }
 
     public function generate(Request $request, BillingService $billing)
