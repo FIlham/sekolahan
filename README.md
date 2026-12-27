@@ -1,130 +1,134 @@
-# Sistem Administrasi Sekolah
+# School Administration System
 
-Aplikasi web administrasi sekolah: data siswa dan penempatan kelas, presensi harian per kelas,
-serta tagihan SPP/biaya lain beserta pembayaran, kuitansi, dan audit log. Antarmuka web dan API
-JSON berada dalam satu aplikasi Laravel; autentikasi API memakai Sanctum token dengan hak akses
-berbasis peran dan abilities per domain.
+🌐 **English** · [Bahasa Indonesia](README.id.md)
 
-## Fitur
+A school administration web app: student records and classroom placements, daily attendance per
+classroom, and tuition/other-fee invoices with payments, receipts, and an audit log. The web UI
+and the JSON API live in a single Laravel application; API authentication uses Sanctum tokens
+with role-based access control and per-domain token abilities.
 
-- **Siswa** — CRUD siswa, filter status/kelas/pencarian, dan impor massal CSV/XLSX (maks. 2.000
-  baris, 5 MB, sel maks. 1.000 karakter) yang bersifat atomik: satu baris salah, semua dibatalkan.
-- **Kelas & penempatan** — tahun ajaran (satu aktif), kelas per tahun ajaran, wali kelas, penempatan
-  dan pindah kelas dalam tahun ajaran yang sama.
-- **Presensi** — sesi per kelas per tanggal, pengisian oleh wali kelas/admin, rekap per rentang
-  tanggal. Modul dapat dimatikan (`MODULE_ATTENDANCE=false` → endpoint menjawab 404).
-- **Tagihan (billing)** — jenis tagihan, generate tagihan idempoten per periode, pembayaran cicilan
-  dengan kunci transaksi, pembatalan pembayaran beralasan, laporan tunggakan, dashboard keuangan,
-  dan halaman kuitansi. Modul dapat dimatikan (`MODULE_BILLING=false`).
-- **Pengguna & peran** — lima peran: `admin`, `bendahara`, `guru`, `kepsek`, `ortu` (orang tua hanya
-  melihat tagihan anaknya). Nonaktifkan pengguna = semua tokennya langsung dicabut.
-- **Audit log** — pembuatan/pembaruan pengguna, pembayaran & pembatalannya, perubahan settings,
-  dan impor siswa tercatat di tabel `audit_logs`.
-- **Halaman operasional** — login, ringkasan, siswa, presensi, tagihan, buat tagihan, kuitansi
-  cetak A5, dan tagihan anak; responsif untuk HP dan desktop.
+## Features
 
-## Teknologi
+- **Students** — student CRUD, filtering by status/classroom/search, and atomic bulk import from
+  CSV/XLSX (max 2,000 rows, 5 MB, 1,000 characters per cell): one bad row rejects the whole file.
+- **Classrooms & enrollments** — academic years (exactly one active), classrooms per academic
+  year, homeroom teachers, enrollment and classroom transfers within the same academic year.
+- **Attendance** — one session per classroom per date, filled in by the homeroom teacher/admin,
+  with recap over a date range. The module can be disabled (`MODULE_ATTENDANCE=false` → endpoints
+  respond 404).
+- **Billing** — fee types, idempotent invoice generation per period, installment payments under
+  a database lock, reason-required payment voiding, an outstanding-invoice report, a finance
+  dashboard, and a receipt page. The module can be disabled (`MODULE_BILLING=false`).
+- **Users & roles** — five roles: `admin`, `bendahara` (treasurer), `guru` (teacher), `kepsek`
+  (principal), `ortu` (parent — sees only their own children's invoices). Deactivating a user
+  revokes all of their tokens immediately.
+- **Audit log** — user creation/updates, payments and voids, settings changes, and student
+  imports are recorded in the `audit_logs` table.
+- **Operational web pages** — login, summary, students, attendance, invoices, create invoice,
+  printable A5 receipt, and child invoices for parents; responsive on phones and desktops.
 
-| Bagian | Teknologi |
+## Tech Stack
+
+| Layer | Technology |
 | --- | --- |
 | Backend | PHP ^8.3, Laravel 13, Sanctum 4 |
-| Database | SQLite (lokal/default) atau MariaDB/MySQL |
-| Frontend | Blade + Tailwind CSS 4 + Vite 8 (JavaScript vanilla, tanpa framework FE) |
-| Impor spreadsheet | OpenSpout (CSV/XLSX) |
-| Tes & CI | PHPUnit 12, Pint, GitHub Actions (PHP 8.3 & 8.5, SQLite + MariaDB) |
+| Database | SQLite (local/default) or MariaDB/MySQL |
+| Frontend | Blade + Tailwind CSS 4 + Vite 8 (vanilla JavaScript, no frontend framework) |
+| Spreadsheet import | OpenSpout (CSV/XLSX) |
+| Tests & CI | PHPUnit 12, Pint, GitHub Actions (PHP 8.3 & 8.5, SQLite + MariaDB) |
 
-## Prasyarat
+## Prerequisites
 
-- PHP ^8.3 dengan ekstensi: `pdo_sqlite` atau `pdo_mysql`, `zip`, `mbstring`, `xml`, `ctype`,
+- PHP ^8.3 with extensions: `pdo_sqlite` or `pdo_mysql`, `zip`, `mbstring`, `xml`, `ctype`,
   `fileinfo`, `openssl`, `tokenizer`, `bcmath`, `json`
 - Composer 2
-- Node.js 20.19+ atau 22.12+ (untuk build aset; tidak dibutuhkan saat runtime production)
-- Database SQLite (berkas) atau MariaDB/MySQL
+- Node.js 20.19+ or 22.12+ (needed to build assets; not required at production runtime)
+- A SQLite file database or MariaDB/MySQL
 
-## Mulai (Lokal)
+## Getting Started (Local)
 
 ```bash
-git clone <url-remote-repo>
+git clone <your-repo-remote-url>
 cd sekolahan
 
-composer setup            # install PHP + JS deps, buat .env, generate key, migrate, build aset
-php artisan migrate       # bila setup dilewati sebagian
-composer run dev          # serve + queue + Vite (atau: php artisan serve — dan npm run dev)
+composer setup            # install PHP + JS deps, create .env, generate key, migrate, build assets
+php artisan migrate       # if setup was only partially run
+composer run dev          # serve + queue + Vite (or: php artisan serve — and npm run dev)
 ```
 
-Buka <http://localhost:8000>, lalu:
+Open <http://localhost:8000>, then:
 
 ```bash
-php artisan migrate:fresh --seed   # HANYA local/testing: data demo + 20 siswa contoh
+php artisan migrate:fresh --seed   # LOCAL/TESTING ONLY: demo data + 20 sample students
 ```
 
-Akun demo (muncul sebagai tombol di halaman login **hanya pada mode local**):
+Demo accounts (shown as buttons on the login page **only in local mode**):
 
-| Peran | Email | Password |
+| Role | Email | Password |
 | --- | --- | --- |
-| admin / bendahara / guru / kepsek / ortu | `{peran}@demo.test` | `password` |
+| admin / bendahara / guru / kepsek / ortu | `{role}@demo.test` | `password` |
 
-> Seeder demo **menolak jalan** di luar environment `local`/`testing`. Jangan pernah
-> `migrate:fresh --seed` di server klien/production.
+> The demo seeder **refuses to run** outside the `local`/`testing` environments. Never run
+> `migrate:fresh --seed` on a client/production server.
 
-Halaman uji tanpa desain tersedia di `/uji` (404 di production) untuk memeriksa API yang sama.
+An unstyled test page is available at `/uji` (404 in production) to exercise the same API.
 
 ## Deployment — Production
 
-### 1. Siapkan server
+### 1. Prepare the server
 
-- Web server (Nginx/Apache) dengan document root menunjuk ke direktori **`public/`**, PHP-FPM
-  ^8.3, HTTPS aktif (Let's Encrypt dsb.).
-- Izin tulis untuk user proses PHP-FPM pada `storage/` dan `bootstrap/cache/`
-  (mis. `chown -R www-data:www-data storage bootstrap/cache && chmod -R 775 storage bootstrap/cache`).
+- A web server (Nginx/Apache) with the document root pointing at the **`public/`** directory,
+  PHP-FPM ^8.3, and HTTPS enabled (Let's Encrypt, etc.).
+- Write permission for the PHP-FPM process user on `storage/` and `bootstrap/cache/`
+  (e.g. `chown -R www-data:www-data storage bootstrap/cache && chmod -R 775 storage bootstrap/cache`).
 
-### 2. Ambil kode dan bangun aset
+### 2. Fetch the code and build assets
 
 ```bash
-git clone <url-remote-repo> /var/www/sekolahan && cd /var/www/sekolahan
+git clone <your-repo-remote-url> /var/www/sekolahan && cd /var/www/sekolahan
 composer install --no-dev --optimize-autoloader --no-interaction
-npm ci && npm run build        # menghasilkan public/build/ (tanpa ini muncul "Vite manifest…")
+npm ci && npm run build        # produces public/build/ (without it: "Vite manifest…")
 ```
 
-Tanpa `npm run build`, semua halaman web gagal dengan
-`Unable to locate file in Vite manifest`. Build hanya perlu dijalankan di server build/CI —
-hasil `public/build/` dapat ikut terdeploy.
+Without `npm run build`, every web page fails with
+`Unable to locate file in Vite manifest`. The build only needs to run on a build server/CI —
+the resulting `public/build/` output can be deployed as-is.
 
-### 3. Konfigurasi `.env` production
+### 3. Configure the production `.env`
 
 ```bash
 cp .env.example .env
-php artisan key:generate       # SEKALI saja, sebelum data ada — jangan generate ulang setelah live
+php artisan key:generate       # ONCE only, before any data exists — never regenerate after going live
 ```
 
-Isi minimal (`APP_DEBUG=true` dan `LOG_LEVEL=debug` bawaan contoh **wajib diubah**):
+Minimum values (the example's `APP_DEBUG=true` and `LOG_LEVEL=debug` **must be changed**):
 
-| Variabel | Nilai production |
+| Variable | Production value |
 | --- | --- |
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` |
-| `APP_URL` | `https://domain-sekolah` (tanpa slash akhir) |
-| `APP_NAME`, `APP_TIMEZONE` | nama sekolah; `Asia/Jakarta` / `Asia/Makassar` / `Asia/Jayapura` |
-| `DB_CONNECTION` | `sqlite` (default) atau `mariadb`/`mysql` |
-| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | bila bukan SQLite |
-| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database` (bawaan) — tabelnya dibuat migrasi |
+| `APP_URL` | `https://your-school-domain` (no trailing slash) |
+| `APP_NAME`, `APP_TIMEZONE` | school name; `Asia/Jakarta` / `Asia/Makassar` / `Asia/Jayapura` |
+| `DB_CONNECTION` | `sqlite` (default) or `mariadb`/`mysql` |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | when not using SQLite |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database` (default) — tables created by migrations |
 | `LOG_LEVEL` | `warning` |
-| `SCHOOL_NAME`, `SCHOOL_NPSN`, `SCHOOL_ADDRESS`, `SCHOOL_PHONE` | profil awal sekolah (dapat diubah admin lewat API settings) |
-| `MODULE_ATTENDANCE`, `MODULE_BILLING` | `true`/`false` sesuai kebutuhan |
+| `SCHOOL_NAME`, `SCHOOL_NPSN`, `SCHOOL_ADDRESS`, `SCHOOL_PHONE` | initial school profile (admin can change it via the settings API) |
+| `MODULE_ATTENDANCE`, `MODULE_BILLING` | `true`/`false` as needed |
 | `BCRYPT_ROUNDS` | `12` |
 
-Catatan: token API memakai Bearer token same-origin (cookie stateful Sanctum tidak dipakai
-frontend), jadi `SANCTUM_STATEFUL_DOMAINS` tidak wajib; bila kelak frontend dipisah domain,
-atur variabel itu mengikuti domain frontend.
+Note: API tokens are same-origin Bearer tokens (the frontend does not use Sanctum's stateful
+cookies), so `SANCTUM_STATEFUL_DOMAINS` is not required; if the frontend is later split onto
+another domain, set that variable to the frontend's domain.
 
-### 4. Migrasi dan admin pertama
+### 4. Migrate and create the first admin
 
 ```bash
 php artisan migrate --force
-php artisan school:create-admin   # interaktif; password wajib kuat (lihat Keamanan)
+php artisan school:create-admin   # interactive; password must be strong (see Security)
 ```
 
-### 5. Optimalisasi cache
+### 5. Cache optimization
 
 ```bash
 php artisan config:cache
@@ -132,23 +136,24 @@ php artisan view:cache
 php artisan event:cache
 ```
 
-> **Jangan** `php artisan route:cache` — `routes/web.php` memakai closure sehingga tidak bisa
-> di-cache. Ini disengaja dan aman; rute API tetap cepat.
+> **Do not** run `php artisan route:cache` — `routes/web.php` uses closures, which cannot be
+> serialized into a route cache. This is intentional and safe; API routes stay fast.
 
-Saat ini tidak ada job antrean terjadwal (tidak ada `dispatch`/job dan scheduler hanya berisi
-command `inspire` bawaan), jadi **queue worker dan cron scheduler belum diperlukan**.
-Bila nanti ditambah job/schedule, jalankan worker (`php artisan queue:work`) dan cron Laravel.
+There are currently no queued jobs or scheduled tasks (no `dispatch`/jobs, and the scheduler
+only contains Laravel's stock `inspire` command), so **no queue worker or scheduler cron is
+required yet**. If jobs/schedules are added later, run a worker (`php artisan queue:work`)
+and Laravel's scheduler cron.
 
-### 6. Verifikasi setelah deploy
+### 6. Verify after deploying
 
 ```bash
-php artisan test --compact       # seluruh suite (SQLite in-memory) harus hijau
-curl -I https://domain-sekolah/up            # health check Laravel → 200
-curl -I https://domain-sekolah/login         # halaman login; tombol demo TIDAK boleh muncul
-curl -I https://domain-sekolah/login | grep -iE 'x-frame-options|x-content-type-options|content-security-policy'
+php artisan test --compact       # the full suite (in-memory SQLite) must be green
+curl -I https://your-school-domain/up            # Laravel health check → 200
+curl -I https://your-school-domain/login         # login page; demo buttons must NOT appear
+curl -I https://your-school-domain/login | grep -iE 'x-frame-options|x-content-type-options|content-security-policy'
 ```
 
-### 7. Pembaruan versi berikutnya
+### 7. Updating to the next release
 
 ```bash
 git pull
@@ -156,81 +161,81 @@ composer install --no-dev --optimize-autoloader --no-interaction
 php artisan migrate --force
 npm ci && npm run build
 php artisan config:cache && php artisan view:cache && php artisan event:cache
-# restart PHP-FPM bila perlu; pengguna login ulang (token lama kedaluwarsa maks. 12 jam)
+# restart PHP-FPM if needed; users log in again (old tokens expire within 12 hours)
 ```
 
-## Konfigurasi & perilaku
+## Configuration & Behavior
 
-- **Profil & modul sekolah** disimpan di tabel `settings` dan menimpa `config/school.php`.
-  Admin mengelola lewat `GET/PUT /api/settings`; nilai `null` pada suatu kunci menghapus override
-  sehingga kembali ke nilai `.env`/`config`.
-- **Kebijakan password**: minimal 8 karakter dengan huruf besar-kecil, angka, dan simbol
-  (`Password::defaults()`). Password lama yang lemah tetap bisa login, tetapi setiap password
-  baru/pergantian wajib memenuhi kebijakan ini.
-- **Keamanan yang terpasang**: throttle login per email+IP (5/menit) dan per IP (60/menit);
-  throttle ganti password 5/menit; token Sanctum ber-abilities per domain sesuai peran,
-  kedaluwarsa 12 jam, dicabut saat logout/ganti password/nonaktifkan pengguna; header
+- **School profile & modules** live in the `settings` table and override `config/school.php`.
+  Admins manage them via `GET/PUT /api/settings`; a `null` value for a key deletes the override,
+  falling back to the `.env`/`config` value.
+- **Password policy**: minimum 8 characters including upper- and lowercase letters, a number,
+  and a symbol (`Password::defaults()`). Existing weak passwords keep working for login, but
+  every new/changed password must satisfy the policy.
+- **Built-in security**: login throttling per email+IP (5/min) and per IP (60/min); password-change
+  throttling (5/min); Sanctum tokens carry per-domain abilities matching the user's role, expire
+  after 12 hours, and are revoked on logout/password change/user deactivation; headers
   `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`,
-  dan CSP ketat di production (`app/Http/Middleware/SecurityHeaders.php`); semua query
-  ter-parameterisasi; output Blade ter-escape.
-- **Rate limit & error API**: `401` belum login, `403` peran/abilities, `404` modul nonaktif
-  atau data tidak ada, `409` konflik bisnis (mis. kelas masih ada siswa), `422` validasi,
-  `429` terlalu banyak percobaan.
+  and a strict CSP in production (`app/Http/Middleware/SecurityHeaders.php`); all queries are
+  parameterized; Blade output is escaped.
+- **API rate limits & errors**: `401` unauthenticated, `403` role/ability, `404` module disabled
+  or record not found, `409` business conflict (e.g. classroom still has students), `422`
+  validation, `429` too many attempts.
 
-## API (ringkas)
+## API (Summary)
 
-Base path `/api`, autentikasi `Authorization: Bearer <token>` dari `POST /api/login`.
-Matriks lengkap peran per endpoint diuji otomatis di `tests/Feature/EndpointAccessTest.php`.
+Base path `/api`, authentication via `Authorization: Bearer <token>` from `POST /api/login`.
+The full role-per-endpoint matrix is verified by `tests/Feature/EndpointAccessTest.php`.
 
 ```bash
-curl -s https://domain-sekolah/api/login \
+curl -s https://your-school-domain/api/login \
   -H 'Content-Type: application/json' -H 'Accept: application/json' \
   -d '{"email":"admin@demo.test","password":"password"}'
 # → {"token":"…","user":{…}}
 ```
 
-Endpoint utama: `me` (+ `PUT me/password`), `users`, `settings`, `academic-years`, `classrooms`
+Main endpoints: `me` (+ `PUT me/password`), `users`, `settings`, `academic-years`, `classrooms`
 (+ `enrollments`, `attendance`, `attendance-recap`, `attendance-sessions`), `students`
 (+ `students/import`), `fee-types`, `invoices` (+ `generate`, `outstanding`, `payments`),
 `payments/{id}/void`, `dashboard`, `logout`.
 
-## Tes & kualitas
+## Tests & Quality
 
 ```bash
-php artisan test --compact                       # atau composer test
-vendor/bin/pint --dirty --format agent           # format kode yang berubah
-composer audit                                   # cek kerentanan dependensi
+php artisan test --compact                       # or composer test
+vendor/bin/pint --dirty --format agent           # format changed code
+composer audit                                   # dependency vulnerability check
 ```
 
-CI (`.github/workflows/tests.yml`) menjalankan Pint, `composer audit`, dan seluruh suite pada
-PHP 8.3/8.5 dengan SQLite dan MariaDB.
+CI (`.github/workflows/tests.yml`) runs Pint, `composer audit`, and the full suite on
+PHP 8.3/8.5 with SQLite and MariaDB.
 
 ## Troubleshooting
 
-| Gejala | Sebab & perbaikan |
+| Symptom | Cause & fix |
 | --- | --- |
-| `Unable to locate file in Vite manifest` | Aset belum dibangun → `npm install && npm run build` (atau `npm run dev` saat pengembangan) |
-| Halaman error 500 di production | `APP_DEBUG` jangan `true`; periksa `storage/logs/laravel.log`, izin `storage/` |
-| Login selalu gagal padahal sandi benar | Pastikan akun aktif; perhatikan throttle (429) dan `APP_URL` |
-| Tombol demo masih muncul | `APP_ENV` masih `local` — ubah ke `production` |
-| Modul presensi/tagihan menjawab 404 | Modul dimatikan di settings/`.env` (`MODULE_ATTENDANCE`/`MODULE_BILLING`) |
-| Impor ditolak | CSV/XLSX saja, maks. 5 MB / 2.000 baris / sel 1.000 karakter; kolom wajib `nis,nama,jenis_kelamin` |
+| `Unable to locate file in Vite manifest` | Assets not built → `npm install && npm run build` (or `npm run dev` while developing) |
+| HTTP 500 pages in production | `APP_DEBUG` must not be `true`; check `storage/logs/laravel.log` and `storage/` permissions |
+| Login always fails although the password is correct | Ensure the account is active; watch for throttling (429) and `APP_URL` |
+| Demo buttons still visible | `APP_ENV` is still `local` — change it to `production` |
+| Attendance/billing module responds 404 | Module disabled in settings/`.env` (`MODULE_ATTENDANCE`/`MODULE_BILLING`) |
+| Import rejected | CSV/XLSX only, max 5 MB / 2,000 rows / 1,000 characters per cell; required columns `nis,nama,jenis_kelamin` |
 
-## Struktur proyek
+## Project Structure
 
 ```text
-app/Http/Controllers/Api/   Controller API per resource (otorisasi di middleware route)
-app/Http/Requests/          Form Request (validasi + aturan bisnis silang)
-app/Models/                 Model Eloquent ($fillable eksplisit)
+app/Http/Controllers/Api/   Resource API controllers (authorization via route middleware)
+app/Http/Requests/          Form Requests (validation + cross-field business rules)
+app/Models/                 Eloquent models (explicit $fillable)
 app/Services/               BillingService, StudentImporter, SchoolSettings, AuditLogger
 app/Enums/                  Role, StudentStatus
 database/migrations/  database/factories/  database/seeders/
-resources/views/pages/      Halaman web (Blade)   resources/js/  JS vanilla per halaman
-routes/api.php              Seluruh rute API     routes/web.php  Halaman web + /uji
-tests/Feature/              Tes fitur (matriks akses, billing, presensi, impor, …)
+resources/views/pages/      Web pages (Blade)   resources/js/  Vanilla JS per page
+routes/api.php              All API routes     routes/web.php  Web pages + /uji
+tests/Feature/              Feature tests (access matrix, billing, attendance, import, …)
 ```
 
-## Lisensi
+## License
 
-Belum ada berkas `LICENSE` — proyek internal milik pemilik repo. Tentukan lisensi sebelum
-repo dibagikan ke pihak lain.
+There is no `LICENSE` file yet — this is an internal project owned by the repository owner.
+Choose a license before sharing the repository with third parties.
