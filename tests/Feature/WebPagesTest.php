@@ -6,6 +6,13 @@ use Tests\TestCase;
 
 class WebPagesTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+    }
+
     public function test_semua_halaman_web_merender_http_200(): void
     {
         $paths = [
