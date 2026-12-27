@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class, 'module' => EnsureModule::class]);
-        $middleware->redirectGuestsTo(fn () => null); // tidak ada halaman login, hanya API
+        $middleware->redirectGuestsTo(fn () => null); // API selalu menjawab 401 JSON, bukan redirect
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

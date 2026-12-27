@@ -20,7 +20,7 @@ class UserController extends Controller
     public function index(Request $request): LengthAwarePaginator
     {
         $filters = $request->validate([
-            'q' => 'nullable|string',
+            'q' => 'nullable|string|max:255',
             'role' => ['nullable', Rule::enum(Role::class)],
             'is_active' => 'nullable|boolean',
         ]);

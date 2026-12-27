@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\StudentStatus;
 use App\Models\Enrollment;
 use App\Models\FeeType;
 use App\Models\Invoice;
@@ -22,7 +23,7 @@ class BillingService
         return DB::transaction(function () use ($fee, $yearId, $period, $dueDate) {
             $created = 0;
             Enrollment::where('academic_year_id', $yearId)
-                ->whereHas('student', fn ($q) => $q->where('status', 'active'))
+                ->whereHas('student', fn ($q) => $q->where('status', StudentStatus::Active->value))
                 ->eachById(function (Enrollment $e) use ($fee, $period, $dueDate, &$created) {
                     $invoice = Invoice::firstOrCreate(
                         ['enrollment_id' => $e->id, 'fee_type_id' => $fee->id, 'period' => $period],

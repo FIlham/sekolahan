@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -13,7 +14,7 @@ class AuthController extends Controller
     // Hash dummy agar pemeriksaan selalu menjalankan bcrypt, juga untuk email yang tidak terdaftar.
     private const DUMMY_PASSWORD_HASH = '$2y$12$n0ZoZF1vOklbl7qwlCRFNu.xN/DAJ4B3zRCgiAQhE6JI1U8g2ngWi';
 
-    public function login(Request $request)
+    public function login(Request $request): array
     {
         $data = $request->validate(['email' => 'required|email|max:255', 'password' => 'required|string']);
         $user = User::where('email', $data['email'])->first();
@@ -27,7 +28,7 @@ class AuthController extends Controller
             'user' => $user];
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): Response
     {
         $request->user()->currentAccessToken()->delete();
 

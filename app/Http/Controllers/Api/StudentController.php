@@ -15,14 +15,14 @@ class StudentController extends Controller
     public function index(Request $request): LengthAwarePaginator
     {
         $filters = $request->validate([
-            'q' => 'nullable|string',
+            'q' => 'nullable|string|max:255',
             'status' => ['nullable', Rule::enum(StudentStatus::class)],
             'classroom_id' => 'nullable|integer',
         ]);
 
         return Student::query()
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(
-                fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('nis', $term)))
+                fn ($w) => $w->whereLike('name', "%{$term}%")->orWhere('nis', $term)))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['classroom_id'] ?? null, fn ($q, $id) => $q->whereRelation('enrollments', 'classroom_id', $id))
             ->orderBy('name')->orderBy('id')->paginate(25)->withQueryString();

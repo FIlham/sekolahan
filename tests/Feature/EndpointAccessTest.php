@@ -8,6 +8,8 @@ use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\FeeType;
+use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,6 +63,8 @@ class EndpointAccessTest extends TestCase
             ['GET', 'invoices', ['admin', 'bendahara', 'kepsek', 'ortu']],
             ['GET', 'invoices/outstanding', ['admin', 'bendahara', 'kepsek']],
             ['POST', 'invoices/generate', ['admin', 'bendahara']],
+            ['POST', 'invoices/{invoice}/payments', ['admin', 'bendahara']],
+            ['POST', 'payments/{payment}/void', ['admin', 'bendahara']],
             ['GET', 'fee-types', ['admin', 'bendahara', 'kepsek']],
             ['POST', 'fee-types', ['admin']],
             ['PUT', 'fee-types/{feeType}', ['admin']],
@@ -101,6 +105,8 @@ class EndpointAccessTest extends TestCase
             'enrollment' => Enrollment::factory(),
             'attendanceSession' => AttendanceSession::factory(),
             'feeType' => FeeType::factory(),
+            'invoice' => Invoice::factory(),
+            'payment' => Payment::factory(),
         })->create()->id, $path);
     }
 }

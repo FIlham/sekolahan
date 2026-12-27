@@ -12,12 +12,12 @@ use Illuminate\Http\Request;
 
 class InvoiceController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): LengthAwarePaginator
     {
         $user = $request->user();
 
         return Invoice::with([
-            'enrollment.student',
+            'enrollment.student:id,nis,name',
             'enrollment.classroom:id,name',
             'feeType:id,name',
         ])
@@ -29,7 +29,7 @@ class InvoiceController extends Controller
                 'remaining', $invoice->amount - (int) $invoice->paid_amount));
     }
 
-    public function generate(Request $request, BillingService $billing)
+    public function generate(Request $request, BillingService $billing): array
     {
         $data = $request->validate([
             'fee_type_id' => 'required|exists:fee_types,id',

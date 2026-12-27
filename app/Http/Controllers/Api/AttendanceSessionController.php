@@ -47,13 +47,17 @@ class AttendanceSessionController extends Controller
             'classroom' => $session->classroom->only(['id', 'name']),
             'creator' => $session->creator->only(['id', 'name']),
             'created_at' => $session->created_at,
-            'records' => $enrollments->map(fn (Enrollment $enrollment) => [
-                'enrollment_id' => $enrollment->id,
-                'student' => $enrollment->student->only(['nis', 'name']),
-                'status' => $enrollment->attendances->first()?->status,
-                'note' => $enrollment->attendances->first()?->note,
-                'editable' => $enrollment->classroom_id === $session->classroom_id,
-            ]),
+            'records' => $enrollments->map(function (Enrollment $enrollment) use ($session) {
+                $attendance = $enrollment->attendances->first();
+
+                return [
+                    'enrollment_id' => $enrollment->id,
+                    'student' => $enrollment->student->only(['nis', 'name']),
+                    'status' => $attendance?->status,
+                    'note' => $attendance?->note,
+                    'editable' => $enrollment->classroom_id === $session->classroom_id,
+                ];
+            }),
         ];
     }
 }
