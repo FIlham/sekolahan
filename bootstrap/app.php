@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\FrameGuard;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class, 'module' => EnsureModule::class]);
+        $middleware->append(FrameGuard::class); // cegah halaman web dibingkai situs lain (clickjacking)
         $middleware->redirectGuestsTo(fn () => null); // API selalu menjawab 401 JSON, bukan redirect
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -21,7 +21,7 @@ class WebPagesTest extends TestCase
         ];
 
         foreach ($paths as $path) {
-            $this->get($path)->assertOk();
+            $this->get($path)->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         }
     }
 
