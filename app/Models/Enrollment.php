@@ -11,7 +11,7 @@ class Enrollment extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['student_id', 'classroom_id', 'academic_year_id'];
 
     public function student(): BelongsTo
     {

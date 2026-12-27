@@ -10,7 +10,7 @@ class Attendance extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['attendance_session_id', 'enrollment_id', 'date', 'status', 'note', 'recorded_by'];
 
     public function session(): BelongsTo
     {

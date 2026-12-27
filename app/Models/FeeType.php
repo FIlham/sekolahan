@@ -10,7 +10,7 @@ class FeeType extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['name', 'amount', 'frequency'];
 
     protected function casts(): array
     {

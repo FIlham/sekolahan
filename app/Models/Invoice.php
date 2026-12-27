@@ -11,7 +11,7 @@ class Invoice extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['enrollment_id', 'fee_type_id', 'period', 'amount', 'due_date', 'status'];
 
     protected function casts(): array
     {

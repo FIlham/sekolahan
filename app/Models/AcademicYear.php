@@ -10,7 +10,7 @@ class AcademicYear extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['name', 'starts_on', 'ends_on', 'is_active'];
 
     protected $attributes = ['is_active' => false];
 

@@ -10,7 +10,7 @@ class Payment extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['invoice_id', 'receipt_number', 'amount', 'method', 'paid_at', 'received_by', 'voided_at', 'voided_by', 'void_reason'];
 
     protected function casts(): array
     {

@@ -12,7 +12,7 @@ class AttendanceSession extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['classroom_id', 'date', 'created_by'];
 
     public function classroom(): BelongsTo
     {

@@ -11,7 +11,7 @@ class Classroom extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id']; // selalu isi dari data yang sudah divalidasi
+    protected $fillable = ['academic_year_id', 'name', 'grade_level', 'homeroom_teacher_id'];
 
     protected function casts(): array
     {
