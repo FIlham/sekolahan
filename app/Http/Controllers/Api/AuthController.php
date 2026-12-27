@@ -10,12 +10,16 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    // Hash dummy agar pemeriksaan selalu menjalankan bcrypt, juga untuk email yang tidak terdaftar.
+    private const DUMMY_PASSWORD_HASH = '$2y$12$n0ZoZF1vOklbl7qwlCRFNu.xN/DAJ4B3zRCgiAQhE6JI1U8g2ngWi';
+
     public function login(Request $request)
     {
-        $data = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
+        $data = $request->validate(['email' => 'required|email|max:255', 'password' => 'required|string']);
         $user = User::where('email', $data['email'])->first();
+        $passwordValid = Hash::check($data['password'], $user?->password ?? self::DUMMY_PASSWORD_HASH);
 
-        if (! $user?->is_active || ! Hash::check($data['password'], $user->password)) {
+        if (! $user?->is_active || ! $passwordValid) {
             throw ValidationException::withMessages(['email' => 'Email atau password salah.']);
         }
 

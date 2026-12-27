@@ -23,7 +23,7 @@ Route::middleware(['auth:sanctum', 'role:admin,bendahara,guru,kepsek,ortu'])->gr
     Route::post('logout', [AuthController::class, 'logout']);
 
     Route::get('me', [MeController::class, 'show']);
-    Route::put('me/password', [MeController::class, 'updatePassword']);
+    Route::put('me/password', [MeController::class, 'updatePassword'])->middleware('throttle:5,1');
 
     Route::middleware('role:admin')->group(function () {
         Route::apiResource('users', UserController::class)->except('destroy');

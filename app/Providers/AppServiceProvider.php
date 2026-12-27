@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Tanpa callbacks uncompromised(): server sekolah bisa jadi tidak punya akses internet.
+        Password::defaults(fn () => Password::min(8)->letters()->mixedCase()->numbers()->symbols());
+
         // Satu sekolah biasanya berbagi satu IP, jadi batas ketat dihitung per email.
         RateLimiter::for('login', function (Request $request): array {
             $email = $request->input('email');

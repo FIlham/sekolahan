@@ -17,14 +17,14 @@ class CreateAdminTest extends TestCase
         $this->artisan('school:create-admin')
             ->expectsQuestion('Nama', 'Admin Sekolah')
             ->expectsQuestion('Email', 'admin@sekolah.test')
-            ->expectsQuestion('Password (minimal 8 karakter)', 'rahasia-123')
-            ->expectsQuestion('Ulangi password', 'rahasia-123')
+            ->expectsQuestion('Password (minimal 8 karakter)', 'Rahasia-123')
+            ->expectsQuestion('Ulangi password', 'Rahasia-123')
             ->assertSuccessful();
 
         $admin = User::sole();
         $this->assertSame(Role::Admin, $admin->role);
         $this->assertTrue($admin->is_active);
-        $this->assertTrue(Hash::check('rahasia-123', $admin->password));
+        $this->assertTrue(Hash::check('Rahasia-123', $admin->password));
     }
 
     public function test_menolak_password_yang_tidak_cocok(): void
@@ -32,8 +32,8 @@ class CreateAdminTest extends TestCase
         $this->artisan('school:create-admin')
             ->expectsQuestion('Nama', 'Admin Sekolah')
             ->expectsQuestion('Email', 'admin@sekolah.test')
-            ->expectsQuestion('Password (minimal 8 karakter)', 'rahasia-123')
-            ->expectsQuestion('Ulangi password', 'rahasia-124')
+            ->expectsQuestion('Password (minimal 8 karakter)', 'Rahasia-123')
+            ->expectsQuestion('Ulangi password', 'Rahasia-124')
             ->assertFailed();
 
         $this->assertDatabaseEmpty('users');

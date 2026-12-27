@@ -14,7 +14,7 @@ Indonesian throughout: siswa = student, tagihan = invoice, presensi = attendance
   (`resources/views/uji.blade.php`, plain JS, no build step, 404 in production).
 - Local dev DB is SQLite (`database/database.sqlite` via `.env`); tests use in-memory SQLite.
 - Demo data: `php artisan migrate:fresh --seed` seeds `{admin,bendahara,guru,kepsek,ortu}@demo.test`
-  / `password`. The seeder throws if run with `APP_ENV=production`.
+  / `password`. The seeder only runs in `local`/`testing` environments.
 
 ## Commits (required for every agent)
 

@@ -15,8 +15,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Seeder demo tidak boleh dijalankan di production.');
+        if (! app()->environment('local', 'testing')) {
+            throw new RuntimeException('Seeder demo hanya boleh dijalankan di local atau testing.');
         }
 
         $users = [];

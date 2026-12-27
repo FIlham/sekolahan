@@ -18,9 +18,9 @@ class MeTest extends TestCase
         $user->createToken('perangkat lain');
 
         $this->withToken($current->plainTextToken)->putJson('/api/me/password', ['current_password' => 'password',
-            'password' => 'rahasia-baru', 'password_confirmation' => 'rahasia-baru'])->assertNoContent();
+            'password' => 'Rahasia-Baru1', 'password_confirmation' => 'Rahasia-Baru1'])->assertNoContent();
 
-        $this->assertTrue(Hash::check('rahasia-baru', $user->refresh()->password));
+        $this->assertTrue(Hash::check('Rahasia-Baru1', $user->refresh()->password));
         $this->assertSame([$current->accessToken->id], $user->tokens()->pluck('id')->all());
     }
 
@@ -29,7 +29,7 @@ class MeTest extends TestCase
         $user = User::factory()->create();
 
         $this->withToken($user->createToken('ini')->plainTextToken)->putJson('/api/me/password', [
-            'current_password' => 'salah', 'password' => 'rahasia-baru', 'password_confirmation' => 'rahasia-baru',
+            'current_password' => 'salah', 'password' => 'Rahasia-Baru1', 'password_confirmation' => 'Rahasia-Baru1',
         ])->assertUnprocessable()->assertOnlyJsonValidationErrors('current_password');
 
         $this->assertTrue(Hash::check('password', $user->refresh()->password));

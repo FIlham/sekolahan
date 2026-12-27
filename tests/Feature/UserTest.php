@@ -27,11 +27,11 @@ class UserTest extends TestCase
         $admin = $this->actingAsAdmin();
 
         $id = $this->postJson('/api/users', ['name' => 'Bu Guru', 'email' => 'bu.guru@sekolah.test',
-            'role' => 'guru', 'password' => 'rahasia-123'])
+            'role' => 'guru', 'password' => 'Rahasia-123'])
             ->assertCreated()->assertJson(['role' => 'guru', 'is_active' => true])
             ->assertJsonMissingPath('password')->json('id');
 
-        $this->assertTrue(Hash::check('rahasia-123', User::find($id)->password));
+        $this->assertTrue(Hash::check('Rahasia-123', User::find($id)->password));
         $this->assertDatabaseHas('audit_logs', ['action' => 'user.created', 'subject' => "user:{$id}",
             'user_id' => $admin->id]);
     }
@@ -45,6 +45,7 @@ class UserTest extends TestCase
             'email sudah dipakai' => [['email' => 'dipakai@sekolah.test'], 'email'],
             'peran tidak dikenal' => [['role' => 'satpam'], 'role'],
             'password terlalu pendek' => [['password' => 'pendek'], 'password'],
+            'password tanpa huruf besar dan simbol' => [['password' => 'abcdefgh1'], 'password'],
             'tanpa nama' => [['name' => ''], 'name'],
         ];
     }
@@ -59,7 +60,7 @@ class UserTest extends TestCase
         User::factory()->create(['email' => 'dipakai@sekolah.test']);
 
         $this->postJson('/api/users', [...['name' => 'Budi', 'email' => 'budi@sekolah.test',
-            'role' => 'guru', 'password' => 'rahasia-123'], ...$override])
+            'role' => 'guru', 'password' => 'Rahasia-123'], ...$override])
             ->assertUnprocessable()->assertOnlyJsonValidationErrors($field);
     }
 
@@ -102,7 +103,7 @@ class UserTest extends TestCase
         $user = User::factory()->create();
         $user->createToken('api');
 
-        $this->putJson("/api/users/{$user->id}", ['password' => 'rahasia-baru'])->assertOk();
+        $this->putJson("/api/users/{$user->id}", ['password' => 'Rahasia-Baru1'])->assertOk();
 
         $this->assertDatabaseEmpty('personal_access_tokens');
         $meta = DB::table('audit_logs')->where('action', 'user.updated')->value('meta');
