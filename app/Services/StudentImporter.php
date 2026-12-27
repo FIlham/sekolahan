@@ -26,6 +26,8 @@ class StudentImporter
 {
     private const MAX_ROWS = 2000;
 
+    private const MAX_CELL_LENGTH = 1000;
+
     private const REQUIRED_COLUMNS = ['nis', 'nama', 'jenis_kelamin'];
 
     private const OPTIONAL_COLUMNS = ['nisn', 'tanggal_lahir', 'kelas'];
@@ -220,6 +222,12 @@ class StudentImporter
             is_scalar($value) => Str::trim((string) $value),
             default => '',
         };
+
+        if (mb_strlen($text) > self::MAX_CELL_LENGTH) {
+            throw ValidationException::withMessages([
+                'file' => 'Sel di file terlalu panjang (maksimal '.self::MAX_CELL_LENGTH.' karakter).',
+            ]);
+        }
 
         return $text === '' ? null : $text;
     }

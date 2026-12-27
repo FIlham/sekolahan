@@ -149,6 +149,8 @@ class StudentImportTest extends TestCase
             'hanya judul kolom' => ["nis,nama,jenis_kelamin\n", 'File tidak berisi data siswa.'],
             'terlalu banyak baris' => ["nis,nama,jenis_kelamin\n".implode('', array_map(
                 fn (int $i) => "{$i},Siswa,L\n", range(1, 2001))), 'Maksimal 2000 baris per file.'],
+            'sel terlalu panjang' => ["nis,nama,jenis_kelamin\n1,".str_repeat('a', 1001).",L\n",
+                'Sel di file terlalu panjang (maksimal 1000 karakter).'],
         ];
     }
 
