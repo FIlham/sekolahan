@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureModule;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,4 +25,17 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson());
+
+        // Balapan dua request membuat data yang sama: constraint database menolak duplikat;
+        // jawab 422 yang bisa diulang pengguna, bukan 500.
+        $exceptions->render(function (UniqueConstraintViolationException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return false;
+            }
+
+            return response()->json([
+                'message' => 'Data yang sama sudah ada, mungkin baru saja dibuat. Muat ulang lalu coba lagi.',
+                'errors' => [],
+            ], 422);
+        });
     })->create();
