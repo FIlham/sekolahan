@@ -237,5 +237,4 @@ tests/Feature/              Feature tests (access matrix, billing, attendance, i
 
 ## License
 
-There is no `LICENSE` file yet — this is an internal project owned by the repository owner.
-Choose a license before sharing the repository with third parties.
+Licensed under the [Apache License 2.0](LICENSE). See the `LICENSE` file for the full terms.

@@ -234,5 +234,4 @@ tests/Feature/              Tes fitur (matriks akses, billing, presensi, impor, 
 
 ## Lisensi
 
-Belum ada berkas `LICENSE` — proyek internal milik pemilik repo. Tentukan lisensi sebelum
-repo dibagikan ke pihak lain.
+Berlisensi [Apache License 2.0](LICENSE). Lihat berkas `LICENSE` untuk syarat lengkapnya.
