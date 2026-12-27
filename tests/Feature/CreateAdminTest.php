@@ -17,7 +17,7 @@ class CreateAdminTest extends TestCase
         $this->artisan('school:create-admin')
             ->expectsQuestion('Nama', 'Admin Sekolah')
             ->expectsQuestion('Email', 'admin@sekolah.test')
-            ->expectsQuestion('Password (minimal 8 karakter)', 'Rahasia-123')
+            ->expectsQuestion('Password (min. 8 karakter, huruf besar-kecil, angka, simbol)', 'Rahasia-123')
             ->expectsQuestion('Ulangi password', 'Rahasia-123')
             ->assertSuccessful();
 
@@ -32,7 +32,7 @@ class CreateAdminTest extends TestCase
         $this->artisan('school:create-admin')
             ->expectsQuestion('Nama', 'Admin Sekolah')
             ->expectsQuestion('Email', 'admin@sekolah.test')
-            ->expectsQuestion('Password (minimal 8 karakter)', 'Rahasia-123')
+            ->expectsQuestion('Password (min. 8 karakter, huruf besar-kecil, angka, simbol)', 'Rahasia-123')
             ->expectsQuestion('Ulangi password', 'Rahasia-124')
             ->assertFailed();
 

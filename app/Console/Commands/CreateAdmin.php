@@ -19,7 +19,7 @@ class CreateAdmin extends Command
         $data = [
             'name' => $this->ask('Nama'),
             'email' => $this->ask('Email'),
-            'password' => $this->secret('Password (minimal 8 karakter)'),
+            'password' => $this->secret('Password (min. 8 karakter, huruf besar-kecil, angka, simbol)'),
         ];
         $data['password_confirmation'] = $this->secret('Ulangi password');
 
